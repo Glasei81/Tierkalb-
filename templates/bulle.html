@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}{{ b.name }} — HerdenPilot{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <a href="javascript:history.back()" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i></a>
+      <h4 class="mb-0 fw-bold">🐂 {{ b.name }}</h4>
+      <span class="badge bg-light text-dark border">{{ b.rasse }}</span>
+    </div>
+    <p class="text-muted small mb-3">Nummer {{ b.nummer }}{% if stand %} · Werte laut LfL-Liste, Stand {{ stand }}{% endif %}</p>
+
+    <div class="card mb-4">
+      <div class="card-header green"><strong>Zuchtwerte</strong> <small class="opacity-75">100 = Rassendurchschnitt</small></div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0 align-middle">
+          <thead><tr><th>Wert</th><th class="text-end">Zuchtwert</th><th class="text-end">Sicherheit</th></tr></thead>
+          <tbody>
+          {% for kurz, lang in hauptwerte %}
+            {% set w = daten.get(kurz) %}
+            <tr>
+              <td>{{ lang }} <span class="text-muted small">({{ kurz }})</span></td>
+              <td class="text-end fw-bold {{ 'text-success' if w is number and w >= 110 else ('text-danger' if w is number and w < 95 else '') }}">{{ w if w is not none else '–' }}</td>
+              <td class="text-end text-muted">{{ daten.get(kurz ~ '_S', '–') }}{{ ' %' if daten.get(kurz ~ '_S') is not none }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header"><strong>Abstammung</strong></div>
+      <div class="card-body">
+        <p class="mb-2">
+          <span class="text-muted">Vater:</span>
+          {% if b.vater_nr %}<a href="/bulle/{{ b.vater_nr }}">{{ b.vater_name or b.vater_nr }}</a>{% else %}{{ b.vater_name or '–' }}{% endif %}
+          &nbsp;·&nbsp;
+          <span class="text-muted">Muttervater:</span>
+          {% if mv %}<a href="/bulle/{{ mv.nummer }}">{{ mv.name }}</a>{% else %}{{ b.mv_name or '–' }}{% endif %}
+        </p>
+        {% if linie|length > 1 %}
+        <div class="small text-muted mb-1">Vaterlinie (so weit die Bullen in der Liste stehen):</div>
+        <div class="d-flex flex-wrap align-items-center gap-1">
+          {% for x in linie %}
+            {% if not loop.first %}<span class="text-muted">→</span>{% endif %}
+            <a href="/bulle/{{ x.nummer }}" class="badge {{ 'bg-success' if loop.first else 'bg-light text-dark border' }} text-decoration-none">{{ x.name }}</a>
+          {% endfor %}
+          {% set letzter = linie[-1] %}
+          {% if letzter.vater_name and not letzter.vater_nr in (linie | map(attribute='nummer') | list) %}
+            <span class="text-muted">→ {{ letzter.vater_name }} <span class="small">(nicht in der Liste)</span></span>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <details class="mb-4">
+      <summary class="text-muted small" style="cursor:pointer">Alle Werte aus der LfL-Liste anzeigen</summary>
+      <div class="table-responsive mt-2">
+        <table class="table table-sm table-bordered small mb-1">
+          {% for k, v in daten.items() if not k.endswith('_S') %}
+          <tr><th class="text-nowrap">{{ k }}</th><td>{{ v }}</td></tr>
+          {% endfor %}
+        </table>
+      </div>
+      <div class="form-text small">Abkürzungen wie in der LfL-Liste. Ihre Bedeutung steht in der Legende der LfL.</div>
+    </details>
+  </div>
+</div>
+{% endblock %}

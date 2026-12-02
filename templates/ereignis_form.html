@@ -34,6 +34,16 @@
             <input type="date" name="datum" class="form-control"
                    value="{{ heute }}" required>
           </div>
+          <div class="mb-3" id="stierWrap" style="display:none">
+            <label class="form-label fw-semibold">Bulle / Stier <span class="text-muted fw-normal">— optional</span></label>
+            <input type="text" name="stier" class="form-control" list="stierListe" data-bullsuche autocomplete="off"
+                   placeholder="{{ 'Name oder Nummer eintippen, z. B. Milchlux' if bullen_da else 'Name und Nummer, z. B. Milchlux 276000960664517' }}">
+            <datalist id="stierListe"></datalist>
+            <div class="form-text small">
+              {% if bullen_da %}Vorschläge aus der LfL-Bullenliste. Ein nicht gelisteter Stier kann frei eingetragen werden.
+              {% else %}Tipp: <a href="/bullen">LfL-Bullenliste einlesen</a>, dann gibt es Vorschläge. Mit Nummer ist die Zuordnung eindeutig.{% endif %}
+            </div>
+          </div>
           <div class="mb-3" id="kostenWrap" style="display:none">
             <label class="form-label fw-semibold">Kosten (€) <span class="text-muted fw-normal">— optional</span></label>
             <div class="input-group">
@@ -64,11 +74,14 @@
   const MIT_KOSTEN = ['besamung', 'tierarzt', 'sonstiges', 'tk_pos', 'tk_neg'];
   const radios = document.querySelectorAll('input[name="typ"]');
   const kostenWrap = document.getElementById('kostenWrap');
+  const stierWrap = document.getElementById('stierWrap');
   function updateKosten() {
     const checked = document.querySelector('input[name="typ"]:checked');
     kostenWrap.style.display = (checked && MIT_KOSTEN.includes(checked.value)) ? '' : 'none';
+    stierWrap.style.display = (checked && checked.value === 'besamung') ? '' : 'none';
   }
   radios.forEach(r => r.addEventListener('change', updateKosten));
   updateKosten();
 </script>
+{% include '_bullsuche.html' %}
 {% endblock %}

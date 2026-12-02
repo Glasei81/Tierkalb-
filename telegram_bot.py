@@ -84,10 +84,12 @@ def set_bot_commands(token: str) -> bool:
         {"command": "status",     "description": "Termine: Stierigkeit, Untersuchung, Kalbung"},
         {"command": "tiere",      "description": "Alle Tiere auflisten"},
         {"command": "neues_tier", "description": "Neues Tier anlegen: /neues_tier Name Tierart"},
-        {"command": "besamung",   "description": "Besamung: /besamung Emma [Datum] [Kosten €]"},
+        {"command": "besamung",   "description": "Besamung: /besamung Emma [Bulle] [Datum] [Kosten €]"},
         {"command": "brunft",     "description": "Brunft eintragen: /brunft Emma"},
         {"command": "geburt",     "description": "Geburt eintragen: /geburt Emma"},
         {"command": "tk",         "description": "Trächtigkeitsuntersuchung: /tk Emma ja|nein"},
+        {"command": "erinnern",   "description": "Erinnerung: /erinnern Emma 10 Zyste kontrollieren"},
+        {"command": "erledigt",   "description": "Erinnerung abhaken: /erledigt Emma"},
         {"command": "tierarzt",   "description": "Tierarzt/Impfung-Kosten: /tierarzt Emma 150"},
         {"command": "kosten",     "description": "Sonstige Kosten: /kosten Emma 80"},
         {"command": "hilfe",      "description": "Alle Befehle anzeigen"},
@@ -136,7 +138,7 @@ def datum_parsen(datum_str: str):
 
 
 _ICON = {"nachbesamen": "🔴", "kontrolle": "👀", "tu": "🔬", "tk_fehlt": "⚠️",
-         "kalbung": "🐣", "kalbung_ueberfaellig": "⚠️", "brunft": "🌸"}
+         "kalbung": "🐣", "kalbung_ueberfaellig": "⚠️", "brunft": "🌸", "erinnerung": "🔔"}
 _GRUPPEN_TITEL = {"ueberfaellig": "⚠️ <b>ÜBERFÄLLIG</b>", "heute": "📌 <b>HEUTE</b>",
                   "woche": "📅 <b>NÄCHSTE 7 TAGE</b>", "spaeter": "🗓 <b>SPÄTER</b>"}
 
@@ -152,6 +154,7 @@ def _termin_bloecke(farm_id: str, heute, gruppen: list, spaeter_max: int = 6):
     import database as db
     tiere = db.get_alle_tiere(farm_id)
     abl, termine = fb.herde(tiere, db.get_ereignisse_je_tier(farm_id), heute)
+    termine = fb.mit_erinnerungen(termine, db.get_erinnerungen(farm_id), tiere)
     g = fb.gruppieren(termine, heute)
     lines = []
     for key in gruppen:
@@ -216,14 +219,19 @@ def build_hilfe_message(farm_name: str) -> str:
         "<b>Abfragen:</b>\n/status — Termine: Stierigkeit, Untersuchung, Kalbung\n/tiere  — Alle Tiere auflisten\n/version — Auf neue Version prüfen\n/update  — HerdenPilot aktualisieren\n\n"
         "<b>Neues Tier anlegen:</b>\n/neues_tier Emma Kuh      — Kuh anlegen\n/neues_tier Resi Färse    — Färse anlegen\n/neues_tier Bambi Kalb    — Kalb anlegen\n/neues_tier Max Stier     — Stier anlegen\n/neues_tier Wolke Schaf   — Schaf anlegen\n\n"
         "<b>Eingabe (aus dem Stall):</b>\n"
-        "/besamung Emma            — Besamung heute\n/besamung Emma 85         — Besamung + 85 € Kosten\n"
-        "/besamung Emma 24.05. 85  — Besamung mit Datum + Kosten\n/brunft Emma              — Brunft heute\n"
+        "/besamung Emma            — Besamung heute\n/besamung Emma Milchlux   — Besamung mit Bulle\n"
+        "/besamung Emma 85         — Besamung + 85 € Kosten\n"
+        "/besamung Emma Milchlux 24.05. 85 — mit Bulle, Datum + Kosten\n/brunft Emma              — Brunft heute\n"
         "/geburt Emma              — Geburt heute\n/impfung Emma             — Impfung (läuft unter Tierarzt)\n"
         "/tierarzt Emma 150        — Tierarzt 150 €\n/kosten Emma 80           — Sonstige Kosten 80 €\n\n"
         "<b>Nach der Besamung:</b>\n"
         "Tag 21: auf Stierigkeit achten — stierig? → /brunft Emma, dann nachbesamen\n"
         "Tag 28: Trächtigkeitsuntersuchung → /tk Emma ja  oder  /tk Emma nein\n"
         "Die Termine stehen in /status und in der Morgenmeldung.\n\n"
+        "<b>Eigene Erinnerungen:</b>\n"
+        "/erinnern Emma 10 Zyste kontrollieren — in 10 Tagen\n"
+        "/erinnern Emma 12.12. Nachuntersuchung — an einem Datum\n"
+        "/erledigt Emma — nächste Erinnerung abhaken\n\n"
         "<i>Namen können abgekürzt werden: /besamung em findet Emma</i>\n"
         "<i>Ausführliche Anleitung: in der App unter Menü → Anleitung</i>\n"
         "<i>Täglich zur eingestellten Uhrzeit: Termine von heute und den nächsten Tagen</i>"
@@ -267,23 +275,41 @@ def cmd_besamung(args: list, farm_id: str) -> str:
     tiere = db.get_alle_tiere(farm_id)
     heute = date.today()
     ereignis_datum = heute; kosten = None; teile = list(args)
-    if len(teile) >= 2:
+    if len(teile) >= 2 and len(teile[-1]) <= 8:          # Kosten (keine Bullennummer)
         try: kosten = float(teile[-1].replace(",", ".")); teile = teile[:-1]
         except ValueError: pass
     if len(teile) >= 2:
         d = datum_parsen(teile[-1])
         if d: ereignis_datum = d; teile = teile[:-1]
+    # Vorne steht das Tier, dahinter optional der Bulle: längsten passenden Tiernamen suchen
+    tier, mehrere, stier_text = None, None, ""
+    for i in range(len(teile), 0, -1):
+        t, m = find_tier(tiere, " ".join(teile[:i]))
+        if t or m:
+            tier, mehrere, stier_text = t, m, " ".join(teile[i:])
+            break
     suchname = " ".join(teile)
-    tier, mehrere = find_tier(tiere, suchname)
     if mehrere:
         return f"❓ Mehrere Tiere gefunden: {', '.join(t['name'] for t in mehrere)}\nBitte genauer angeben."
     if not tier:
         return tier_nicht_gefunden(suchname, tiere)
     if tier.get("geschlecht") == "männlich":
         return f"❌ <b>{tier['name']}</b> ist männlich — Besamung nicht möglich."
-    db.add_ereignis(farm_id, tier["id"], "besamung", ereignis_datum.isoformat())
+    import gzl
+    stier_nr, stier_name = gzl.aufloesen(stier_text)
+    db.add_ereignis(farm_id, tier["id"], "besamung", ereignis_datum.isoformat(), "", stier_nr, stier_name)
     dat_fmt = ereignis_datum.strftime("%d.%m.%Y")
     antwort = f"✅ 💉 Besamung für <b>{tier['name']}</b> eingetragen ({dat_fmt})."
+    if stier_text:
+        b = db.get_bulle(stier_nr)
+        if b:
+            antwort += f"\n🐂 Stier: <b>{_html.escape(b['name'])}</b> ({_html.escape(b['rasse'] or '')}" \
+                       + (f", GZW {b['gzw']}" if b.get("gzw") else "") + ")"
+        else:
+            treffer = len(db.bullen_nach_name(stier_text))
+            hinweis = (f"{treffer} Bullen dieses Namens — in der App auswählen" if treffer > 1
+                       else "nicht in der LfL-Liste, als Text gespeichert")
+            antwort += f"\n🐂 Stier: {_html.escape(stier_name or stier_text)} ({hinweis})"
     if kosten is not None:
         db.add_kosten(farm_id, tier["id"], "Besamung", kosten, ereignis_datum.isoformat())
         antwort += f"\n💶 Kosten <b>{kosten:.2f} €</b> eingetragen."
@@ -505,6 +531,55 @@ def check_update_result(app):
                 send_ntfy(ntfy_topic, text, db.get_config(fid, "ntfy_server", "ntfy.sh"))
 
 
+def cmd_erinnern(args: list, farm_id: str) -> str:
+    """/erinnern Emma 10 Zyste kontrollieren  oder  /erinnern Emma 12.12. Zyste kontrollieren"""
+    import database as db
+    beispiel = "Beispiel: /erinnern Emma 10 Zyste kontrollieren  (in 10 Tagen)\noder: /erinnern Emma 12.12. Zyste kontrollieren"
+    tiere = db.get_alle_tiere(farm_id)
+    heute = date.today()
+    for i in range(1, len(args)):
+        wann_txt, text = args[i], " ".join(args[i + 1:]).strip()
+        if wann_txt.isdigit() and len(wann_txt) <= 3:
+            datum = heute + timedelta(days=int(wann_txt))
+        else:
+            datum = datum_parsen(wann_txt)
+        if not datum:
+            continue
+        if not text:
+            return f"❌ Bitte noch angeben, woran erinnert werden soll.\n{beispiel}"
+        tier, mehrere = find_tier(tiere, " ".join(args[:i]))
+        if mehrere:
+            return f"❓ Mehrere Tiere gefunden: {', '.join(t['name'] for t in mehrere)}\nBitte genauer angeben."
+        if not tier:
+            return tier_nicht_gefunden(" ".join(args[:i]), tiere)
+        db.add_erinnerung(farm_id, tier["id"], datum.isoformat(), text)
+        return (f"🔔 Erinnerung für <b>{_html.escape(tier['name'])}</b> am <b>{datum.strftime('%d.%m.%Y')}</b>"
+                f" ({fb.wann({'datum': datum}, heute)}):\n{_html.escape(text)}\n\n"
+                f"Erscheint in den Terminen und in der Morgenmeldung. Abhaken: /erledigt {tier['name']}")
+    return f"❌ Bitte Tier, Zeitpunkt und Text angeben.\n{beispiel}"
+
+
+def cmd_erledigt(args: list, farm_id: str) -> str:
+    """/erledigt Emma — hakt die nächste offene Erinnerung des Tiers ab."""
+    import database as db
+    if not args:
+        return "❌ Bitte Tiernamen angeben. Beispiel: /erledigt Emma"
+    tiere = db.get_alle_tiere(farm_id)
+    tier, mehrere = find_tier(tiere, " ".join(args))
+    if mehrere:
+        return f"❓ Mehrere Tiere gefunden: {', '.join(t['name'] for t in mehrere)}\nBitte genauer angeben."
+    if not tier:
+        return tier_nicht_gefunden(" ".join(args), tiere)
+    offen = db.get_erinnerungen(farm_id, tier["id"])
+    if not offen:
+        return f"ℹ️ <b>{_html.escape(tier['name'])}</b> hat keine offene Erinnerung."
+    e = offen[0]
+    db.erledige_erinnerung(e["id"], farm_id)
+    rest = len(offen) - 1
+    return (f"✅ Erledigt: {_html.escape(e['text'])} ({_html.escape(tier['name'])})"
+            + (f"\nNoch {rest} offene Erinnerung(en) bei {_html.escape(tier['name'])}." if rest else ""))
+
+
 def handle_command(text: str, farm_id: str, farm_name: str):
     import database as db
     parts = text.strip().split()
@@ -521,6 +596,8 @@ def handle_command(text: str, farm_id: str, farm_name: str):
     elif cmd == "/geburt":     return cmd_ereignis(args, "geburt", farm_id)
     elif cmd == "/impfung":    return cmd_ereignis(args, "tierarzt", farm_id, notiz="Impfung")
     elif cmd == "/tk":         return cmd_tk(args, farm_id)
+    elif cmd == "/erinnern":   return cmd_erinnern(args, farm_id)
+    elif cmd == "/erledigt":   return cmd_erledigt(args, farm_id)
     elif cmd == "/tierarzt":   return cmd_kosten(args, "Tierarzt", farm_id)
     elif cmd == "/kosten":     return cmd_kosten(args, "Sonstiges", farm_id)
     return None

@@ -19,6 +19,7 @@ import updater
 from werkzeug.security import generate_password_hash, check_password_hash
 from tierarten import TIERARTEN, I18N, KOSTEN_TYPEN, EREIGNIS_TYPEN, EREIGNIS_LABEL, KATEGORIEN, KATEGORIE_NAME
 import fruchtbarkeit as fb
+import gzl
 
 
 def _resource_path(rel):
@@ -40,6 +41,7 @@ _KOSTEN_EREIGNIS_MAP = {v: k for k, v in _EREIGNIS_KOSTEN_MAP.items()}
 # Kosten einer Trächtigkeitsuntersuchung laufen als Tierarzt-Kosten
 _TU_KOSTEN_TYP = "Tierarzt"
 app.jinja_env.globals["EREIGNIS_LABEL"] = EREIGNIS_LABEL
+app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024   # Upload-Grenze (LfL-ZIP ca. 10 MB)
 app.jinja_env.globals["KATEGORIEN"] = KATEGORIEN
 app.jinja_env.globals["KATEGORIE_NAME"] = KATEGORIE_NAME
 
@@ -211,6 +213,7 @@ def dashboard():
     heute = date.today()
 
     abl, termine = fb.herde(tiere, db.get_ereignisse_je_tier(fid), heute)
+    termine = fb.mit_erinnerungen(termine, db.get_erinnerungen(fid), tiere)
     gruppen = fb.gruppieren(termine, heute)
 
     tiere_mit_info = []
@@ -246,7 +249,7 @@ def tier_neu():
         if not name:
             flash("Name erforderlich", "error")
             return render_template("tier_form.html", tierarten=tierarten, t=t, tier=None)
-        db.add_tier(
+        neu_id = db.add_tier(
             fid, name,
             request.form.get("ohrmarke", "").strip(),
             int(request.form["tierart_id"]) if request.form.get("tierart_id") else None,
@@ -255,6 +258,7 @@ def tier_neu():
             request.form.get("notiz", "").strip(),
             request.form.get("kategorie"),
         )
+        db.set_vater(neu_id, fid, *gzl.aufloesen(request.form.get("vater", "")))
         flash(f"{name} wurde hinzugefügt.", "success")
         return redirect(url_for("dashboard"))
     return render_template("tier_form.html", tierarten=tierarten, t=t, tier=None)
@@ -278,7 +282,9 @@ def tier_detail(tier_id):
 
     heute = date.today()
     fb_ablauf = fb.ablauf(tier, ereignisse, heute)
-    fb_termine = sorted(fb_ablauf["termine"], key=lambda tm: tm["datum"])
+    erinnerungen = db.get_erinnerungen(fid, tier_id)
+    fb_termine = fb.mit_erinnerungen(fb_ablauf["termine"], erinnerungen, [tier])
+    vater_bulle = db.get_bulle(tier.get("vater_nr"))
 
     return render_template("tier_detail.html",
         tier=tier, ereignisse=ereignisse, kosten=kosten,
@@ -287,6 +293,7 @@ def tier_detail(tier_id):
         geburten_count=geburten_count,
         besamungskosten=besamungskosten,
         fb_ablauf=fb_ablauf, fb_termine=fb_termine,
+        erinnerungen=erinnerungen, vater_bulle=vater_bulle, heute_iso=heute.isoformat(),
         wann=lambda tm: fb.wann(tm, heute),
         t=t, KOSTEN_TYPEN=KOSTEN_TYPEN, EREIGNIS_TYPEN=EREIGNIS_TYPEN)
 
@@ -311,6 +318,7 @@ def tier_bearbeiten(tier_id):
             request.form.get("notiz", "").strip(),
             request.form.get("kategorie"),
         )
+        db.set_vater(tier_id, fid, *gzl.aufloesen(request.form.get("vater", "")))
         flash("Änderungen gespeichert.", "success")
         return redirect(url_for("tier_detail", tier_id=tier_id))
     return render_template("tier_form.html", tierarten=tierarten, t=t, tier=tier)
@@ -337,9 +345,12 @@ def ereignis_neu(tier_id):
     if request.method == "POST":
         typ = request.form.get("typ", "sonstiges")
         ereignis_datum = request.form.get("datum", date.today().isoformat())
+        stier_nr, stier_name = (gzl.aufloesen(request.form.get("stier", ""))
+                                if typ == "besamung" else (None, None))
         zur_kuh = db.add_ereignis(
             fid, tier_id, typ, ereignis_datum,
             request.form.get("notiz", "").strip(),
+            stier_nr, stier_name,
         )
         if zur_kuh:
             flash(f"🐄 {tier['name']} hat zum ersten Mal gekalbt und steht jetzt bei den Kühen.", "info")
@@ -357,7 +368,7 @@ def ereignis_neu(tier_id):
         flash("Ereignis eingetragen.", "success")
         return redirect(url_for("tier_detail", tier_id=tier_id))
     return render_template("ereignis_form.html",
-        tier=tier, t=t,
+        tier=tier, t=t, bullen_da=db.bullen_info()["gesamt"] > 0,
         EREIGNIS_TYPEN=EREIGNIS_TYPEN,
         heute=date.today().isoformat())
 
@@ -569,6 +580,90 @@ def _anleitung_html():
                     .replace("<blockquote>", '<blockquote class="alert alert-warning py-2 px-3">'))
         _ANLEITUNG_CACHE.update(mtime=mtime, html=html)
     return _ANLEITUNG_CACHE["html"]
+
+
+@app.route("/tier/<int:tier_id>/erinnerung/neu", methods=["POST"])
+@require_farm
+def erinnerung_neu(tier_id):
+    fid = get_farm_id()
+    tier = db.get_tier_by_id(tier_id, fid)
+    if not tier:
+        return redirect(url_for("dashboard"))
+    text = request.form.get("text", "").strip()
+    datum = request.form.get("datum", "").strip()
+    tage = request.form.get("tage", "").strip()
+    try:
+        if tage:
+            datum = (date.today() + timedelta(days=int(tage))).isoformat()
+        datum = date.fromisoformat(datum).isoformat()
+    except ValueError:
+        datum = ""
+    if not text or not datum:
+        flash("Bitte Text und Datum (oder Anzahl Tage) angeben.", "error")
+    else:
+        db.add_erinnerung(fid, tier_id, datum, text)
+        flash(f"🔔 Erinnerung für {date.fromisoformat(datum).strftime('%d.%m.%Y')} angelegt.", "success")
+    return redirect(url_for("tier_detail", tier_id=tier_id) + "#erinnerungen")
+
+
+@app.route("/tier/<int:tier_id>/erinnerung/<int:eid>/erledigt", methods=["POST"])
+@require_farm
+def erinnerung_erledigt(tier_id, eid):
+    db.erledige_erinnerung(eid, get_farm_id())
+    flash("✅ Erinnerung erledigt.", "success")
+    return redirect(request.form.get("zurueck") or url_for("tier_detail", tier_id=tier_id) + "#erinnerungen")
+
+
+@app.route("/tier/<int:tier_id>/erinnerung/<int:eid>/loeschen", methods=["POST"])
+@require_farm
+def erinnerung_loeschen(tier_id, eid):
+    db.delete_erinnerung(eid, get_farm_id())
+    flash("Erinnerung gelöscht.", "info")
+    return redirect(url_for("tier_detail", tier_id=tier_id) + "#erinnerungen")
+
+
+@app.route("/bullen", methods=["GET", "POST"])
+@require_farm
+def bullen():
+    if request.method == "POST":
+        dateien = [f for f in request.files.getlist("datei") if f and f.filename]
+        if not dateien:
+            flash("Bitte die ZIP-Datei der LfL auswählen.", "error")
+            return redirect(url_for("bullen"))
+        try:
+            gesamt = {}
+            for f in dateien:
+                erg = gzl.importieren(f.filename, f.read())
+                gesamt.update(erg["je_rasse"])
+            flash(f"✅ {sum(gesamt.values()):,} Bullen eingelesen (Stand {erg['stand']}): ".replace(",", ".")
+                  + ", ".join(f"{r} {n:,}".replace(",", ".") for r, n in gesamt.items()), "success")
+        except Exception as e:
+            flash(f"❌ Import fehlgeschlagen: {e}", "error")
+        return redirect(url_for("bullen"))
+    return render_template("bullen.html", info=db.bullen_info(), t=t)
+
+
+@app.route("/api/bullen")
+@require_farm
+def bullen_api():
+    return {"bullen": [
+        {"nummer": b["nummer"], "name": b["name"], "rasse": b["rasse"], "gzw": b["gzw"],
+         "label": f"{b['name']} — {b['rasse']} — {b['nummer']}"}
+        for b in db.bullen_suchen(request.args.get("q", ""))]}
+
+
+@app.route("/bulle/<nummer>")
+@require_farm
+def bulle_detail(nummer):
+    import json
+    b = db.get_bulle(nummer)
+    if not b:
+        flash("Dieser Bulle steht nicht in der eingelesenen LfL-Liste.", "info")
+        return redirect(request.referrer or url_for("dashboard"))
+    daten = json.loads(b.get("daten") or "{}")
+    return render_template("bulle.html", b=b, daten=daten, linie=gzl.vaterlinie(nummer),
+                           mv=db.get_bulle(b.get("mv_nr")), hauptwerte=gzl.HAUPTWERTE,
+                           stand=db.bullen_info()["stand"], t=t)
 
 
 @app.route("/anleitung")

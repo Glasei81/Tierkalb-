@@ -24,7 +24,7 @@ UMRINDERN_AB_TAG = 5       # Brunft frühestens so viele Tage nach Besamung zäh
 
 # Reihenfolge innerhalb eines Tages: wichtiger zuerst
 PRIO = {"nachbesamen": 0, "tk_fehlt": 0, "kalbung_ueberfaellig": 0,
-        "kontrolle": 1, "tu": 1, "kalbung": 2, "brunft": 3}
+        "kontrolle": 1, "tu": 1, "erinnerung": 1, "kalbung": 2, "brunft": 3}
 
 
 def _d(s):
@@ -152,12 +152,21 @@ def herde(tiere, ereignisse_je_tier, heute=None):
     return abl, termine
 
 
+def mit_erinnerungen(termine, erinnerungen, tiere):
+    """Offene individuelle Erinnerungen als Termine dazunehmen (nur aktive Tiere)."""
+    nach_id = {t["id"]: t for t in tiere}
+    extra = [{"datum": _d(e["datum"]), "art": "erinnerung", "text": e["text"],
+              "prio": PRIO["erinnerung"], "tier": nach_id[e["tier_id"]], "erinnerung_id": e["id"]}
+             for e in erinnerungen if e["tier_id"] in nach_id]
+    return sorted(termine + extra, key=lambda tm: (tm["datum"], tm["prio"], tm["tier"]["name"]))
+
+
 def gruppieren(termine, heute=None):
     """Teilt die Terminliste in überfällig / heute / nächste 7 Tage / später."""
     heute = heute or date.today()
     g = {"ueberfaellig": [], "heute": [], "woche": [], "spaeter": []}
     for tm in termine:
-        if tm["art"] in ("tk_fehlt", "kalbung_ueberfaellig"):
+        if tm["art"] in ("tk_fehlt", "kalbung_ueberfaellig") or (tm["art"] == "erinnerung" and tm["datum"] < heute):
             g["ueberfaellig"].append(tm)
         elif tm["datum"] <= heute:
             g["heute"].append(tm)

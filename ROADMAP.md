@@ -56,6 +56,7 @@
 | 18.11. | Updates II & Feinschliff | Passwort aus `.env`; **Meldezeit einstellbar**; **Passwort in den Einstellungen**; **`/update` per Telegram/Knopf** + Pi-Setup-Skript; Cookie-Fix; Update-Prüfung gegen Code-Stand; `.dockerignore`; Formular-Fix Einstellungen; diese Roadmap |
 | 19.11. | Bedarfsklärung | Gespräch mit Vinzenz: keine Tierliste, Stammbaum verfügbar → E14; Testbetrieb mit Erfassung von Hand. LfL-Bullenliste (GZL) an echten Daten geprüft → E15 |
 | 20.11. | Fruchtbarkeits-Ablauf | Fragebogen 2 beantwortet (Fleckvieh). **Termine nach der Besamung**: Tag 21 Stierigkeit → nachbesamen, Tag 28 Trächtigkeitsuntersuchung mit Ergebnis, Kalbung nach 290 Tagen; Terminliste oben im Dashboard, in `/status` und in der Morgenmeldung; `/tk Emma ja/nein`; Fristen je Tierart in den Einstellungen; Impfung läuft unter Tierarzt (E16, E17). **Bedienungsanleitung in der App** (Menü → Anleitung), überarbeitet und nach Aufgaben gegliedert (E18). **Reiter Kühe · Färsen · Kälber · Stiere**, Färse wird bei der ersten Geburt automatisch Kuh (E19) |
+| 02.12. | Bullenliste & Erinnerungen | **LfL-Bullenliste einlesen** (alle 6 Rassen, 20.322 Bullen), Bulle bei der Besamung und Vater am Tier mit Vorschlägen, Bullenseite mit Zuchtwerten und Vaterlinie, Nummer aus Besamungs-Notizen übernommen (E15 Stufe 1). **Eigene Erinnerungen** je Tier, z. B. Zysten-Kontrolle, auch per Telegram (E20) |
 
 Details zu jedem Schritt: `git log` bzw. die Commit-Liste auf GitHub.
 
@@ -128,7 +129,7 @@ Jede Weichenstellung mit **Warum**, **Verworfenes** und **Rückweg**. Verworfene
 - **Abhängigkeit:** Für den Stammbaum-Import braucht die Datenbank zuerst die Felder **Mutter, Vater und Rasse** (Zucht A). Das Format des Downloads entscheidet über den Aufwand: CSV/Excel ist gut machbar, PDF deutlich schwieriger.
 - **Rückweg:** keiner nötig, es ist bisher nichts gebaut.
 
-### E15 — Erster Import: LfL-Bullenliste (GZL), alle Rassen · *19.11.2026 · beschlossen, noch nicht gebaut*
+### E15 — Erster Import: LfL-Bullenliste (GZL), alle Rassen · *19.11.2026 · Stufe 1 gebaut 02.12.2026*
 - **Ausgangslage:** Die LfL Bayern veröffentlicht die **Gesamtzuchtwert-Liste (GZL)** als ZIP mit einer Excel-Datei pro Rasse (Stand der geprüften Datei: 08/2026). Enthalten sind 20.322 Bullen (Fleckvieh 13.938, Braunvieh 5.262, Grauvieh 405, Pinzgauer 298, Gelbvieh 219, Vorderwälder 200). Pro Bulle: Nummer, Name, Rasse, Geburtsjahr, **Vater und Muttervater** (Name und Nummer) sowie die Zuchtwerte mit Sicherheit.
 - **Entscheidung:**
   - Der Nutzer lädt das ZIP **selbst** in HerdenPilot hoch. **Alle Rassen** werden geladen, ein neuer Import überschreibt über die Bullennummer, der Stand der Liste wird angezeigt.
@@ -205,6 +206,20 @@ Jede Weichenstellung mit **Warum**, **Verworfenes** und **Rückweg**. Verworfene
 - **Grenze:** Die Begriffe sind auf Rinder zugeschnitten. Bei anderen Tierarten erscheinen sie ebenfalls, solange nur Rinder genutzt werden, ist das unkritisch.
 - **Lehre:** Die globale Menüfarbe (weiß) hat die Reiter-Beschriftung unsichtbar gemacht. Erst im Bildschirmfoto aufgefallen, deshalb eigene Farbe für die Reiter.
 - **Rückweg:** `git revert`. Die Spalte `kategorie` wird von älteren Versionen ignoriert.
+
+### E20 — Eigene Erinnerungen je Tier · *02.12.2026 · gilt*
+- **Anlass:** Eine Kuh hatte eine Zyste. Die Nachkontrolle passt in keinen festen Ablauf.
+- **Entscheidung (mit Stefan abgestimmt):** Eine Erinnerung besteht aus **Datum und Text**, ohne Wiederholung. Man legt sie am Tier an („in … Tagen“ oder Datum) oder per Telegram (`/erinnern Emma 10 Zyste kontrollieren`). Sie erscheint in der Terminliste, in `/status` und in der Morgenmeldung. Ist sie fällig und noch offen, steht sie unter „Überfällig“. Abhaken am Tier („Erledigt“) oder mit `/erledigt Emma`.
+- **Später möglich:** wiederholende Erinnerungen (z. B. Klauenpflege halbjährlich), wenn Bedarf da ist.
+- **Rückweg:** Die Tabelle `erinnerungen` ist eigenständig. Ohne sie entfallen nur die Einträge, der Rest läuft weiter.
+
+### E15, Stufe 1 — umgesetzt am 02.12.2026
+- **Einlesen** unter Einstellungen → LfL-Bullenliste. Im Test mit der echten Datei: 20.322 Bullen in etwa 7 s, auf dem Pi rechne ich mit bis zu einer Minute. Ein erneutes Einlesen überschreibt je Nummer, es entstehen keine Doppelten. Der Stand kommt aus dem Datum im ZIP (08/2026), der Rassenname aus dem Dateinamen.
+- **Bulle bei der Besamung und Vater am Tier:** Vorschläge ab 2 Buchstaben, freie Eingabe bleibt möglich (eigener Stier). Telegram: `/besamung Emma Milchlux`. Bei mehreren Bullen gleichen Namens wird nicht geraten, die App bittet um Auswahl in der App.
+- **Bullenseite:** Gesamt-, Milch-, Fleisch- und Fitnesswert mit Sicherheit, Vater, Muttervater, Vaterlinie. Alle übrigen Werte stehen unverändert mit den LfL-Abkürzungen darunter. Die Bedeutung der übrigen Abkürzungen ist noch nicht geprüft, deshalb werden sie nicht übersetzt.
+- **Übernahme:** Eine Bullennummer in der Notiz einer Besamung wird übernommen. Der Name wird nach dem Einlesen ergänzt.
+- **Neue Pakete:** `openpyxl` zum Lesen der Excel-Dateien
+- **Offen für Stufe 2:** Kalb bei der Geburt anlegen mit automatischem Vater (Regel „letzte Besamung“ plus Plausibilitäts-Check), Mutter verknüpfen, Schnappschuss der Zuchtwerte bei der Besamung, Stammbaum-Ansicht am Tier, Inzucht-Warnung.
 ---
 
 ## 4. Fehler & Lehren
@@ -218,6 +233,7 @@ Jede Weichenstellung mit **Warum**, **Verworfenes** und **Rückweg**. Verworfene
 | 18.11. | `.env` (Passwort) und `data` landeten im Docker-Image | keine `.dockerignore` | `.dockerignore` (`86b044f`) | — |
 | 18.11. | „Speichern" wirkungslos, sobald Telegram eingerichtet war | Testmeldung-Knöpfe als Formular im Formular | Knöpfe mit `formaction` (`4714d28`) | **im echten Browser klicken**, nicht nur Code lesen |
 | 20.11. | Kuh galt direkt nach der Besamung als trächtig, keine Kontrolle am Tag 21 | Vereinfachte Annahme „Besamung = trächtig“ | Fruchtbarkeits-Ablauf (E16) | Fachlichen Ablauf beim Praktiker erfragen, nicht annehmen |
+| 02.12. | Bullenname fehlte, wenn die Nummer vor dem Einlesen der Liste in der Notiz stand | Nummer wurde sofort übernommen, der Name erst beim Einlesen gesucht, aber nur für Einträge ohne Nummer | Namen nach dem Einlesen für alle Einträge mit Nummer ergänzen | Daten können **vor** ihrer Nachschlagequelle entstehen, deshalb beide Reihenfolgen testen |
 | 20.11. | Kalbetermine bei Fleckvieh ca. 10 Tage zu früh | Rinder-Tragzeit pauschal 280 Tage | 290 Tage, je Tierart einstellbar (E16) | Rassenunterschiede bei Fristen berücksichtigen |
 
 ---
@@ -309,6 +325,17 @@ Nicht sinnvoll:
 - **Eigene Zuchtwerte berechnen.** Das ist Aufgabe der offiziellen Zuchtwertschätzung und braucht Daten aus sehr vielen Betrieben.
 
 **Was am eigenen Tier zu erfassen ist** (die „Wirklichkeit"): Kalbeverlauf, Geburtsgewicht, Ergebnis der Trächtigkeitskontrolle, Brunft und Besamungen, Abgangsgrund. Später kommt die Milchleistung dazu, sobald es dafür eine Datenquelle gibt (z. B. Milchleistungsprüfung beim LKV). Das deckt sich mit Zucht A.
+
+### Weitere Überwachungspunkte beim Rind (vorgeschlagen 02.12.2026, mit Vinzenz zu besprechen)
+Die meisten lassen sich als **automatische Termine** aus vorhandenen Einträgen ableiten, wie der Ablauf in E16:
+- **Trockenstellen** ca. 6–8 Wochen vor der Kalbung (bei Milchnutzung; aus Besamung + Tragzeit)
+- **Abkalbebox / Vorbereitung** ca. 2–3 Wochen vor der Kalbung
+- **Puerperalkontrolle** (Gebärmutter nach der Kalbung) ca. 3–5 Wochen nach der Kalbung
+- **Freiwillige Wartezeit:** ab wann nach der Kalbung wieder besamt wird (ca. 50–60 Tage), dann Brunftbeobachtung
+- **Kalb:** Ohrmarken einziehen und **HI-Tier-Meldung**. Dafür gibt es gesetzliche Fristen (meines Wissens 7 Tage), bitte prüfen. Enthornung im frühen Alter.
+- **Wartezeit nach Medikamenten** (Milch/Fleisch): Bis zu welchem Datum darf nicht abgeliefert werden? Rechtlich wichtig.
+- **Erstbesamung der Färsen** nach Alter (bei Fleckvieh etwa 15–17 Monate, mit Vinzenz klären)
+- **Klauenpflege** und **Entwurmung/Impfungen** als wiederholende Erinnerung (Ausbau von E20)
 
 ### Milch (sobald ein Melkstand da ist)
 - Import der Melkdaten, Verlauf je Kuh, Herdenschnitt

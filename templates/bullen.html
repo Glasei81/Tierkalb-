@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}LfL-Bullenliste — HerdenPilot{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8">
+    <h4 class="fw-bold mb-4">🐂 LfL-Bullenliste</h4>
+
+    <div class="card mb-4">
+      <div class="card-header green"><strong>Aktueller Stand</strong></div>
+      <div class="card-body">
+        {% if info.gesamt %}
+          <p class="mb-2">
+            <strong>{{ "{:,}".format(info.gesamt).replace(",", ".") }} Bullen</strong> eingelesen
+            {% if info.stand %} · Stand der Liste: <strong>{{ info.stand }}</strong>{% endif %}
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            {% for rasse, n in info.je_rasse %}
+              <span class="badge bg-light text-dark border">{{ rasse }}: {{ "{:,}".format(n).replace(",", ".") }}</span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="mb-0 text-muted">Noch keine Liste eingelesen.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if info.gesamt %}
+    <div class="card mb-4">
+      <div class="card-header"><strong><i class="bi bi-search"></i> Bullen nachschlagen</strong></div>
+      <div class="card-body">
+        <input type="text" id="suche" class="form-control" list="sucheListe" data-bullsuche autocomplete="off"
+               placeholder="Name oder Nummer, z. B. Milchlux">
+        <datalist id="sucheListe"></datalist>
+        <div class="form-text small">Vorschlag wählen, dann öffnet sich der Bulle mit Zuchtwerten und Vaterlinie.</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card mb-4">
+      <div class="card-header"><strong><i class="bi bi-upload"></i> {{ 'Neue Liste einlesen' if info.gesamt else 'Liste einlesen' }}</strong></div>
+      <div class="card-body">
+        <ol class="small ps-3">
+          <li>Auf der Webseite der <strong>LfL Bayern</strong> die <strong>Gesamtzuchtwertliste (GZL)</strong> als ZIP herunterladen.</li>
+          <li>Hier die <strong>ZIP-Datei</strong> auswählen (einzelne Excel-Dateien einer Rasse gehen auch).</li>
+          <li><strong>Einlesen</strong> drücken. Das dauert auf dem Raspberry Pi bis zu einer Minute.</li>
+        </ol>
+        <form method="POST" enctype="multipart/form-data" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').innerHTML='⏳ Wird eingelesen …'">
+          <input type="file" name="datei" class="form-control mb-2" accept=".zip,.xlsx" multiple required>
+          <button class="btn btn-primary"><i class="bi bi-upload"></i> Einlesen</button>
+        </form>
+        <div class="form-text small mt-2">
+          Eine neue Liste überschreibt die Werte der enthaltenen Bullen. Deine eigenen Einträge
+          (Besamungen, Väter) bleiben unverändert. Die LfL veröffentlicht mehrmals im Jahr neue Zuchtwerte.
+        </div>
+      </div>
+    </div>
+
+    <a href="/einstellungen" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> Zurück zu den Einstellungen</a>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% include '_bullsuche.html' %}
+<script>
+  // Gewählter Vorschlag ("NAME — Rasse — Nummer") → Bullen-Seite öffnen
+  const s = document.getElementById('suche');
+  if (s) s.addEventListener('change', () => {
+    const m = s.value.match(/(\d{12,15})\s*$/);
+    if (m) location.href = '/bulle/' + m[1];
+  });
+</script>
+{% endblock %}

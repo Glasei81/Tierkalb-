@@ -62,6 +62,15 @@
               <div class="form-text small">Färse = noch nicht gekalbt. Nach der ersten Geburt wird sie automatisch zur Kuh.</div>
             </div>
             <div class="col-md-6">
+              <label class="form-label">Vater <span class="text-muted small">(Bulle / Stier, optional)</span></label>
+              {% set vater_wert = '' %}
+              {% if tier and tier.vater_nr %}{% set vater_wert = (tier.vater_name or '') ~ ' — ' ~ tier.vater_nr %}
+              {% elif tier and tier.vater_name %}{% set vater_wert = tier.vater_name %}{% endif %}
+              <input type="text" name="vater" class="form-control" list="vaterListe" data-bullsuche autocomplete="off"
+                     value="{{ vater_wert }}" placeholder="Name oder Nummer, z. B. Milchlux">
+              <datalist id="vaterListe"></datalist>
+            </div>
+            <div class="col-md-6">
               <label class="form-label">Geburtsdatum</label>
               <input type="date" name="geburtsdatum" class="form-control"
                      value="{{ tier.geburtsdatum if tier else '' }}">
@@ -95,6 +104,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
+{% include '_bullsuche.html' %}
 <script>
 // Kategorie passend zum Geschlecht: männlich → nur Kalb / Stier, weiblich → Kuh / Färse / Kalb
 (function () {

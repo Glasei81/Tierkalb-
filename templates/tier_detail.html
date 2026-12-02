@@ -24,8 +24,21 @@
   </div>
 </div>
 
+{% if tier.vater_name or tier.vater_nr %}
+<div class="mb-3">
+  🐂 <span class="text-muted">Vater:</span>
+  {% if vater_bulle %}
+    <a href="/bulle/{{ vater_bulle.nummer }}" class="fw-semibold">{{ vater_bulle.name }}</a>
+    <span class="text-muted small">({{ vater_bulle.rasse }}{% if vater_bulle.gzw %} · GZW {{ vater_bulle.gzw }}{% endif %})</span>
+  {% else %}
+    <span class="fw-semibold">{{ tier.vater_name or tier.vater_nr }}</span>
+    {% if tier.vater_nr %}<span class="text-muted small">({{ tier.vater_nr }})</span>{% endif %}
+  {% endif %}
+</div>
+{% endif %}
+
 {% if fb_ablauf and fb_ablauf.text %}
-{% set ICON = {'nachbesamen':'🔴','kontrolle':'👀','tu':'🔬','tk_fehlt':'⚠️','kalbung':'🐣','kalbung_ueberfaellig':'⚠️','brunft':'🌸'} %}
+{% set ICON = {'nachbesamen':'🔴','kontrolle':'👀','tu':'🔬','tk_fehlt':'⚠️','kalbung':'🐣','kalbung_ueberfaellig':'⚠️','brunft':'🌸','erinnerung':'🔔'} %}
 <div class="alert {{ 'alert-danger' if fb_ablauf.status in ('nachbesamen','tk_fehlt') else 'alert-success' }} border-0 mb-4">
   <div><i class="bi bi-heart-pulse"></i> <strong>Stand:</strong> {{ fb_ablauf.text }}</div>
   {% if fb_termine %}
@@ -41,6 +54,54 @@
 {% if tier.notiz %}
 <div class="alert alert-light border mb-4"><i class="bi bi-sticky"></i> {{ tier.notiz }}</div>
 {% endif %}
+
+<div class="card mb-4" id="erinnerungen">
+  <div class="card-header" style="background:#6a1b9a;color:white">
+    <strong>🔔 Erinnerungen</strong>
+    <small class="opacity-75 ms-1">z. B. Zyste kontrollieren, Nachuntersuchung</small>
+  </div>
+  {% if erinnerungen %}
+  <ul class="list-group list-group-flush">
+    {% for e in erinnerungen %}
+    <li class="list-group-item d-flex justify-content-between align-items-center gap-2 {{ 'list-group-item-warning' if e.datum <= heute_iso }}">
+      <div>
+        <strong>{{ e.datum[8:10] }}.{{ e.datum[5:7] }}.{{ e.datum[:4] }}</strong> — {{ e.text }}
+        {% if e.datum < heute_iso %}<span class="badge bg-danger ms-1">überfällig</span>{% elif e.datum == heute_iso %}<span class="badge bg-warning text-dark ms-1">heute</span>{% endif %}
+      </div>
+      <div class="d-flex gap-1 text-nowrap">
+        <form method="POST" action="/tier/{{ tier.id }}/erinnerung/{{ e.id }}/erledigt">
+          <button class="btn btn-sm btn-success"><i class="bi bi-check-lg"></i> Erledigt</button>
+        </form>
+        <form method="POST" action="/tier/{{ tier.id }}/erinnerung/{{ e.id }}/loeschen" onsubmit="return confirm('Erinnerung löschen?')">
+          <button class="btn btn-sm btn-link text-danger p-0 ms-1"><i class="bi bi-trash"></i></button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <div class="card-body">
+    <form method="POST" action="/tier/{{ tier.id }}/erinnerung/neu" class="row g-2 align-items-end">
+      <div class="col-12 col-md-5">
+        <label class="form-label small mb-1">Was?</label>
+        <input type="text" name="text" class="form-control form-control-sm" placeholder="z. B. Zyste kontrollieren" required maxlength="200">
+      </div>
+      <div class="col-5 col-md-2">
+        <label class="form-label small mb-1">in … Tagen</label>
+        <input type="number" name="tage" min="0" max="999" class="form-control form-control-sm" placeholder="10"
+               oninput="if(this.value) this.form.datum.value=''">
+      </div>
+      <div class="col-7 col-md-3">
+        <label class="form-label small mb-1">oder am</label>
+        <input type="date" name="datum" class="form-control form-control-sm"
+               oninput="if(this.value) this.form.tage.value=''">
+      </div>
+      <div class="col-12 col-md-2">
+        <button class="btn btn-sm btn-primary w-100"><i class="bi bi-bell"></i> Merken</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 {% if besamungen_count > 0 %}
 <div class="card mb-4">
@@ -85,7 +146,11 @@
           <tr>
             <td>{{ EREIGNIS_LABEL.get(e.typ, '📝 ' ~ (e.typ | capitalize)) }}</td>
             <td>{{ e.datum }}</td>
-            <td class="text-muted small">{{ e.notiz or '' }}</td>
+            <td class="text-muted small">
+              {% if e.typ == 'besamung' and (e.stier_name or e.stier_nr) %}
+                🐂 {% if e.stier_nr %}<a href="/bulle/{{ e.stier_nr }}">{{ e.stier_name or e.stier_nr }}</a>{% else %}{{ e.stier_name }}{% endif %}{% if e.notiz %} · {% endif %}
+              {% endif %}{{ e.notiz or '' }}
+            </td>
             <td class="text-end">
               <form method="POST" action="/tier/{{ tier.id }}/ereignis/{{ e.id }}/loeschen" onsubmit="return confirm('Ereignis löschen?')">
                 <button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button>

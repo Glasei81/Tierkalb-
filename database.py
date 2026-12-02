@@ -83,7 +83,47 @@ def init_db():
             FOREIGN KEY (tier_id) REFERENCES tiere(id),
             FOREIGN KEY (farm_id) REFERENCES farms(id)
         );
+        CREATE TABLE IF NOT EXISTS erinnerungen (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            farm_id     TEXT NOT NULL,
+            tier_id     INTEGER NOT NULL,
+            datum       DATE NOT NULL,
+            text        TEXT NOT NULL,
+            erledigt    INTEGER NOT NULL DEFAULT 0,
+            erledigt_am DATE,
+            created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (tier_id) REFERENCES tiere(id),
+            FOREIGN KEY (farm_id) REFERENCES farms(id)
+        );
+        -- LfL-Bullenliste (GZL): Nachschlagedaten, für alle Betriebe gleich
+        CREATE TABLE IF NOT EXISTS bullen (
+            nummer     TEXT PRIMARY KEY,
+            name       TEXT NOT NULL,
+            rasse      TEXT,
+            rasse_code TEXT,
+            vater_nr   TEXT,
+            vater_name TEXT,
+            mv_nr      TEXT,
+            mv_name    TEXT,
+            gzw        INTEGER,
+            mw         INTEGER,
+            fw         INTEGER,
+            fit        INTEGER,
+            daten      TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_bullen_name ON bullen(name);
+        CREATE TABLE IF NOT EXISTS meta (
+            key   TEXT PRIMARY KEY,
+            value TEXT
+        );
     """)
+    # Stier bei der Besamung, Vater am Tier
+    for tabelle, col in [("ereignisse", "stier_nr"), ("ereignisse", "stier_name"),
+                         ("tiere", "vater_nr"), ("tiere", "vater_name")]:
+        try:
+            conn.execute(f"ALTER TABLE {tabelle} ADD COLUMN {col} TEXT")
+        except Exception:
+            pass
     for col, definition in [("geschlecht", "TEXT DEFAULT 'weiblich'"), ("notiz", "TEXT")]:
         try:
             conn.execute(f"ALTER TABLE tiere ADD COLUMN {col} {definition}")
@@ -278,12 +318,21 @@ def get_tier_by_id(tier_id, farm_id):
     return dict(row) if row else None
 
 
-def add_ereignis(farm_id, tier_id, typ, datum, notiz=""):
-    """Trägt ein Ereignis ein. Rückgabe True, wenn dadurch eine Färse zur Kuh wurde (erste Kalbung)."""
+def add_ereignis(farm_id, tier_id, typ, datum, notiz="", stier_nr=None, stier_name=None):
+    """Trägt ein Ereignis ein. Rückgabe True, wenn dadurch eine Färse zur Kuh wurde (erste Kalbung).
+    Bei Besamungen: steht nur eine Bullennummer in der Notiz, wird sie als Stier übernommen."""
+    import re
     conn = get_connection()
+    if typ == "besamung" and not stier_nr and notiz:
+        m = re.search(r"\b(\d{12,15})\b", notiz)
+        if m:
+            stier_nr = m.group(1)
+    if typ == "besamung" and stier_nr and not stier_name:
+        b = conn.execute("SELECT name FROM bullen WHERE nummer = ?", (stier_nr,)).fetchone()
+        stier_name = b["name"] if b else None
     conn.execute(
-        "INSERT INTO ereignisse (farm_id, tier_id, typ, datum, notiz) VALUES (?,?,?,?,?)",
-        (farm_id, tier_id, typ, datum, notiz or None))
+        "INSERT INTO ereignisse (farm_id, tier_id, typ, datum, notiz, stier_nr, stier_name) VALUES (?,?,?,?,?,?,?)",
+        (farm_id, tier_id, typ, datum, notiz or None, stier_nr, stier_name))
     zur_kuh = False
     if typ == "geburt":
         cur = conn.execute("UPDATE tiere SET kategorie = 'kuh' WHERE id = ? AND farm_id = ? AND kategorie = 'faerse'",
@@ -535,3 +584,157 @@ def get_faellige_impfungen(farm_id, vorlauf_tage=30):
     """, (farm_id, grenze_tage)).fetchall()
     conn.close()
     return [dict(r) for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# Erinnerungen (individuelle Termine je Tier, z. B. Zysten-Kontrolle)
+# ---------------------------------------------------------------------------
+
+def add_erinnerung(farm_id, tier_id, datum, text):
+    conn = get_connection()
+    cur = conn.execute("INSERT INTO erinnerungen (farm_id, tier_id, datum, text) VALUES (?,?,?,?)",
+                       (farm_id, tier_id, datum, text.strip()))
+    conn.commit()
+    conn.close()
+    return cur.lastrowid
+
+
+def get_erinnerungen(farm_id, tier_id=None, nur_offen=True):
+    conn = get_connection()
+    sql = "SELECT * FROM erinnerungen WHERE farm_id = ?"
+    args = [farm_id]
+    if tier_id is not None:
+        sql += " AND tier_id = ?"
+        args.append(tier_id)
+    if nur_offen:
+        sql += " AND erledigt = 0"
+    rows = conn.execute(sql + " ORDER BY datum, id", args).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def erledige_erinnerung(erinnerung_id, farm_id):
+    conn = get_connection()
+    cur = conn.execute("UPDATE erinnerungen SET erledigt = 1, erledigt_am = date('now') "
+                       "WHERE id = ? AND farm_id = ? AND erledigt = 0", (erinnerung_id, farm_id))
+    conn.commit()
+    conn.close()
+    return cur.rowcount > 0
+
+
+def delete_erinnerung(erinnerung_id, farm_id):
+    conn = get_connection()
+    conn.execute("DELETE FROM erinnerungen WHERE id = ? AND farm_id = ?", (erinnerung_id, farm_id))
+    conn.commit()
+    conn.close()
+
+
+# ---------------------------------------------------------------------------
+# LfL-Bullenliste
+# ---------------------------------------------------------------------------
+
+_BULLEN_FELDER = ("nummer", "name", "rasse", "rasse_code", "vater_nr", "vater_name",
+                  "mv_nr", "mv_name", "gzw", "mw", "fw", "fit", "daten")
+
+
+def bullen_speichern(bullen, stand, je_rasse):
+    """Neuer Import überschreibt je Bullennummer; Bullen anderer Rassen bleiben."""
+    import json
+    conn = get_connection()
+    conn.executemany(
+        f"INSERT OR REPLACE INTO bullen ({', '.join(_BULLEN_FELDER)}) "
+        f"VALUES ({', '.join('?' for _ in _BULLEN_FELDER)})",
+        [tuple(b.get(f) for f in _BULLEN_FELDER) for b in bullen])
+    conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('gzl_stand', ?)", (stand,))
+    conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('gzl_import', ?)",
+                 (json.dumps(je_rasse, ensure_ascii=False),))
+    conn.commit()
+    conn.close()
+
+
+def bullen_info():
+    """Stand der Liste und Anzahl je Rasse (aus der Tabelle)."""
+    conn = get_connection()
+    stand = conn.execute("SELECT value FROM meta WHERE key = 'gzl_stand'").fetchone()
+    rows = conn.execute("SELECT rasse, COUNT(*) AS n FROM bullen GROUP BY rasse ORDER BY n DESC").fetchall()
+    conn.close()
+    return {"stand": stand["value"] if stand else None,
+            "je_rasse": [(r["rasse"], r["n"]) for r in rows],
+            "gesamt": sum(r["n"] for r in rows)}
+
+
+def get_bulle(nummer):
+    if not nummer:
+        return None
+    conn = get_connection()
+    row = conn.execute("SELECT * FROM bullen WHERE nummer = ?", (str(nummer),)).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def bullen_nach_name(name):
+    conn = get_connection()
+    rows = conn.execute("SELECT * FROM bullen WHERE upper(name) = upper(?)", (name.strip(),)).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def bullen_suchen(q, limit=15):
+    q = (q or "").strip()
+    if len(q) < 2:
+        return []
+    conn = get_connection()
+    if q.isdigit():
+        rows = conn.execute("SELECT * FROM bullen WHERE nummer LIKE ? ORDER BY name LIMIT ?",
+                            (f"%{q}%", limit)).fetchall()
+    else:
+        rows = conn.execute("""SELECT * FROM bullen WHERE upper(name) LIKE upper(?)
+                               ORDER BY CASE WHEN upper(name) LIKE upper(?) THEN 0 ELSE 1 END,
+                                        gzw DESC LIMIT ?""",
+                            (f"%{q}%", f"{q}%", limit)).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def set_stier(ereignis_id, farm_id, stier_nr, stier_name):
+    conn = get_connection()
+    conn.execute("UPDATE ereignisse SET stier_nr = ?, stier_name = ? WHERE id = ? AND farm_id = ?",
+                 (stier_nr, stier_name, ereignis_id, farm_id))
+    conn.commit()
+    conn.close()
+
+
+def set_vater(tier_id, farm_id, vater_nr, vater_name):
+    conn = get_connection()
+    conn.execute("UPDATE tiere SET vater_nr = ?, vater_name = ? WHERE id = ? AND farm_id = ?",
+                 (vater_nr, vater_name, tier_id, farm_id))
+    conn.commit()
+    conn.close()
+
+
+def besamungs_notizen_uebernehmen():
+    """Bullennummer aus der Notiz einer Besamung ins Stier-Feld übernehmen (einmalig je Eintrag).
+    Nur eindeutige Nummern; ein Name allein wird nicht übernommen."""
+    import re
+    conn = get_connection()
+    rows = conn.execute("""SELECT id, notiz FROM ereignisse
+                           WHERE typ = 'besamung' AND stier_nr IS NULL AND notiz IS NOT NULL""").fetchall()
+    n = 0
+    for r in rows:
+        m = re.search(r"\b(\d{12,15})\b", r["notiz"])
+        if not m:
+            continue
+        b = conn.execute("SELECT name FROM bullen WHERE nummer = ?", (m.group(1),)).fetchone()
+        conn.execute("UPDATE ereignisse SET stier_nr = ?, stier_name = ? WHERE id = ?",
+                     (m.group(1), b["name"] if b else None, r["id"]))
+        n += 1
+    # Nummer schon bekannt, Name fehlt noch (z. B. vor dem ersten Import eingetragen) → aus der Liste ergänzen
+    conn.execute("""UPDATE ereignisse SET stier_name = (SELECT name FROM bullen WHERE nummer = ereignisse.stier_nr)
+                    WHERE stier_nr IS NOT NULL AND stier_name IS NULL
+                      AND EXISTS (SELECT 1 FROM bullen WHERE nummer = ereignisse.stier_nr)""")
+    conn.execute("""UPDATE tiere SET vater_name = (SELECT name FROM bullen WHERE nummer = tiere.vater_nr)
+                    WHERE vater_nr IS NOT NULL AND vater_name IS NULL
+                      AND EXISTS (SELECT 1 FROM bullen WHERE nummer = tiere.vater_nr)""")
+    conn.commit()
+    conn.close()
+    return n

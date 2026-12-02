@@ -75,6 +75,7 @@ Ganz oben auf dem Dashboard steht, **was bei welcher Kuh als Nächstes ansteht**
 | 🐣 | **Kalbung erwartet** | Kalbetermin. „nicht bestätigt“ heißt: ohne Untersuchung |
 | ⚠️ | **Kalbung überfällig?** | Termin vorbei. Geburt eintragen, falls schon gekalbt |
 | 🌸 | **Brunft erwartet** | Auf Stierigkeit achten (Kuh ist nicht trächtig) |
+| 🔔 | **Eigene Erinnerung** | Erledigen, dann auf der Seite des Tiers **„Erledigt“** drücken |
 
 Ein Tipp auf einen Termin öffnet die Kuh.
 
@@ -90,7 +91,8 @@ Das ist der wichtigste Ablauf. HerdenPilot führt dich Schritt für Schritt durc
 
 **① Besamung eintragen**
 
-Am Tier → Ereignis → 💉 **Besamung**, oder per Telegram `/besamung Emma`.
+Am Tier → Ereignis → 💉 **Besamung**, oder per Telegram `/besamung Emma Milchlux`.
+Den **Bullen** gleich mit angeben: Ab zwei Buchstaben schlägt die App Bullen aus der LfL-Liste vor (siehe [Einstellungen](#9-einstellungen)). Ein nicht gelisteter Stier kann frei eingetragen werden.
 Die App plant sofort die nächsten Termine ein.
 
 **② Tag 21: auf Stierigkeit achten** 👀
@@ -116,6 +118,18 @@ Wenn die Kuh gekalbt hat: 🐣 **Geburt** eintragen. Danach ist sie wieder „of
 
 > Brunft und Besamung am **selben Tag** einzutragen ist richtig. Das löst kein „nachbesamen“ aus, erst eine Brunft ein paar Tage später.
 
+### Eigene Erinnerungen (z. B. Zyste)
+
+Für alles, was nicht im festen Ablauf steht, zum Beispiel eine Zyste nachkontrollieren oder eine Nachuntersuchung beim Tierarzt:
+
+1. Tier antippen → Bereich **🔔 Erinnerungen**
+2. **Was?** eintragen, z. B. „Zyste kontrollieren“
+3. **in … Tagen** (z. B. 10) **oder** ein Datum wählen → **Merken**
+
+Die Erinnerung steht dann in den **Terminen** und in der **Morgenmeldung**. Ist sie fällig und noch offen, rutscht sie nach **Überfällig**. Wenn erledigt: auf der Seite des Tiers **„Erledigt“** drücken.
+
+Per Telegram: `/erinnern Emma 10 Zyste kontrollieren` (in 10 Tagen) oder `/erinnern Emma 12.12. Zyste kontrollieren`. Abhaken mit `/erledigt Emma`.
+
 > **Ältere Besamungen nachtragen?** Kein Problem. Ist die Besamung länger als 60 Tage her und kein Ergebnis eingetragen, gilt die Kuh als „vermutlich trächtig“ und bekommt einen Kalbetermin. Mit dem Untersuchungsergebnis wird daraus ein bestätigter Termin.
 
 ---
@@ -131,6 +145,7 @@ Wenn die Kuh gekalbt hat: 🐣 **Geburt** eintragen. Danach ist sie wieder „of
 | **Ohrmarke** | Amtliche Nummer, z. B. DE 09 123 45678 | Empfohlen |
 | **Tierart** | Rind, Schaf, Schwein, Ziege | **Ja, für die Termine** |
 | **Geschlecht** | Weiblich / Männlich | Nein |
+| **Vater** | Bulle oder Stier, mit Vorschlägen aus der LfL-Liste | Nein |
 | **Kategorie** | Kuh, Färse, Kalb oder Stier: bestimmt den Reiter im Dashboard | Ja (vorausgewählt) |
 | **Geburtsdatum** | Geburtstag des Tieres | Nein |
 | **Notiz** | Interne Anmerkung | Nein |
@@ -198,12 +213,15 @@ Mit Telegram trägst du direkt vom Handy ein, ohne die App zu öffnen. Jeden Mor
 | Befehl | Beispiel | Bedeutung |
 |--------|----------|-----------|
 | `/besamung` | `/besamung Emma` | Besamung heute |
+| | `/besamung Emma Milchlux` | Besamung mit Bulle (aus der LfL-Liste) |
 | | `/besamung Emma 03.11.` | Besamung an einem früheren Tag |
 | | `/besamung Emma 85` | Besamung mit 85 € Kosten |
 | `/brunft` | `/brunft Emma` | Kuh ist stierig. Nach einer Besamung meldet die App „nachbesamen!“ |
 | `/tk` | `/tk Emma ja` | Untersuchung: trächtig |
 | | `/tk Emma nein` | Untersuchung: nicht trächtig |
 | `/geburt` | `/geburt Emma` | Kuh hat gekalbt |
+| `/erinnern` | `/erinnern Emma 10 Zyste kontrollieren` | Eigene Erinnerung in 10 Tagen (oder mit Datum) |
+| `/erledigt` | `/erledigt Emma` | Nächste Erinnerung abhaken |
 | `/impfung` | `/impfung Emma` | Impfung (wird als Tierarzt eingetragen) |
 | `/tierarzt` | `/tierarzt Emma 150` | Tierarztkosten 150 € |
 | `/kosten` | `/kosten Emma 80` | Sonstige Kosten 80 € |
@@ -231,6 +249,16 @@ Hier stehen die Tage, mit denen die Termine berechnet werden. Für Rinder (Fleck
 | Tragzeit | 290 Tage | Wann die Kalbung erwartet wird |
 
 Passt ein Wert bei dir nicht, kannst du ihn hier ändern. Alle Termine richten sich sofort danach.
+
+**LfL-Bullenliste**
+
+Ganz unten → **„Liste einlesen / ansehen“**. Die **Gesamtzuchtwertliste (GZL)** der LfL Bayern als ZIP herunterladen und hier hochladen. Danach:
+
+- Bei der **Besamung** und beim **Vater** eines Tiers schlägt die App Bullen vor
+- Ein Tipp auf einen Bullen zeigt seine **Zuchtwerte** (Gesamt-, Milch-, Fleisch- und Fitnesswert mit Sicherheit) und seine **Vaterlinie**
+- Die LfL veröffentlicht mehrmals im Jahr neue Werte: einfach die neue Liste hochladen. Deine Einträge bleiben erhalten.
+
+> 💡 **Bullennummer mit angeben**, wenn du sie hast. In der Liste gibt es zum Beispiel mehrere Bullen namens „Hansi“. Mit Nummer ist die Zuordnung eindeutig.
 
 **Zugriffsschutz**
 

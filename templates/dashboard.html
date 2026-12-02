@@ -49,12 +49,12 @@
   </div>
 </div>
 
-{% set ICON = {'nachbesamen':'🔴','kontrolle':'👀','tu':'🔬','tk_fehlt':'⚠️','kalbung':'🐣','kalbung_ueberfaellig':'⚠️','brunft':'🌸'} %}
+{% set ICON = {'nachbesamen':'🔴','kontrolle':'👀','tu':'🔬','tk_fehlt':'⚠️','kalbung':'🐣','kalbung_ueberfaellig':'⚠️','brunft':'🌸','erinnerung':'🔔'} %}
 {% set GRUPPEN = [('ueberfaellig','⚠️ Überfällig','#c62828'), ('heute','📌 Heute','#e65100'), ('woche','📅 Nächste 7 Tage','#2e7d32'), ('spaeter','🗓 Später','#546e7a')] %}
 <div class="card mb-4">
   <div class="card-header green d-flex justify-content-between align-items-center">
     <strong><i class="bi bi-calendar-check"></i> Termine</strong>
-    <small class="opacity-75">Stierigkeit · Untersuchung · Kalbung</small>
+    <small class="opacity-75">Stierigkeit · Untersuchung · Kalbung · Erinnerungen</small>
   </div>
   {% set ns = namespace(leer=true) %}
   {% for key, titel, farbe in GRUPPEN %}
@@ -64,7 +64,7 @@
       <div class="px-3 pt-3 pb-1 small fw-bold" style="color:{{ farbe }}">{{ titel }}</div>
       <div class="list-group list-group-flush">
       {% for tm in liste %}
-        <a href="/tier/{{ tm.tier.id }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2
+        <a href="/tier/{{ tm.tier.id }}{{ '#erinnerungen' if tm.art == 'erinnerung' }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2
            {% if key == 'spaeter' and loop.index > 8 %}d-none termin-mehr{% endif %}">
           <div>
             <span class="me-1">{{ ICON.get(tm.art, '•') }}</span>
