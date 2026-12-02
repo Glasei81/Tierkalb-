@@ -233,6 +233,7 @@ Jede Weichenstellung mit **Warum**, **Verworfenes** und **Rückweg**. Verworfene
 | 18.11. | `.env` (Passwort) und `data` landeten im Docker-Image | keine `.dockerignore` | `.dockerignore` (`86b044f`) | — |
 | 18.11. | „Speichern" wirkungslos, sobald Telegram eingerichtet war | Testmeldung-Knöpfe als Formular im Formular | Knöpfe mit `formaction` (`4714d28`) | **im echten Browser klicken**, nicht nur Code lesen |
 | 20.11. | Kuh galt direkt nach der Besamung als trächtig, keine Kontrolle am Tag 21 | Vereinfachte Annahme „Besamung = trächtig“ | Fruchtbarkeits-Ablauf (E16) | Fachlichen Ablauf beim Praktiker erfragen, nicht annehmen |
+| 02.12. | Am iPhone ließ sich die LfL-Liste nicht auswählen, die Dateien-App öffnete nicht | Upload-Feld mit Dateiendungs-Filter (`accept=".zip,.xlsx"`), damit kommt iOS schlecht zurecht | Filter entfernt, der Server prüft die Datei, dazu ein Hinweis fürs iPhone | Mobile Dateiauswahl **am echten Gerät** testen, das lässt sich hier nicht nachstellen |
 | 02.12. | Bullenname fehlte, wenn die Nummer vor dem Einlesen der Liste in der Notiz stand | Nummer wurde sofort übernommen, der Name erst beim Einlesen gesucht, aber nur für Einträge ohne Nummer | Namen nach dem Einlesen für alle Einträge mit Nummer ergänzen | Daten können **vor** ihrer Nachschlagequelle entstehen, deshalb beide Reihenfolgen testen |
 | 20.11. | Kalbetermine bei Fleckvieh ca. 10 Tage zu früh | Rinder-Tragzeit pauschal 280 Tage | 290 Tage, je Tierart einstellbar (E16) | Rassenunterschiede bei Fristen berücksichtigen |
 

@@ -45,7 +45,15 @@
           <li><strong>Einlesen</strong> drücken. Das dauert auf dem Raspberry Pi bis zu einer Minute.</li>
         </ol>
         <form method="POST" enctype="multipart/form-data" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').innerHTML='⏳ Wird eingelesen …'">
-          <input type="file" name="datei" class="form-control mb-2" accept=".zip,.xlsx" multiple required>
+          {# Kein accept-Filter: iPhone/iPad öffnen sonst die Dateien-App nicht zuverlässig.
+             Ob es die richtige Datei ist, prüft der Server beim Einlesen. #}
+          <input type="file" name="datei" class="form-control mb-2" multiple required>
+          <div class="form-text small mb-2">
+            <strong>Am iPhone/iPad:</strong> Feld antippen → <strong>„Datei auswählen“</strong> bzw. <strong>„Durchsuchen“</strong>
+            → in der Dateien-App unter <strong>Downloads</strong> die ZIP-Datei antippen.
+            Klappt es nicht, die Seite einmal direkt in <strong>Safari</strong> öffnen statt über das Symbol am Home-Bildschirm
+            oder die Liste einmal am <strong>PC</strong> einlesen. Das reicht, sie gilt dann für alle Geräte.
+          </div>
           <button class="btn btn-primary"><i class="bi bi-upload"></i> Einlesen</button>
         </form>
         <div class="form-text small mt-2">
