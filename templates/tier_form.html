@@ -19,12 +19,12 @@
             <div class="col-md-8">
               <label class="form-label">Name *</label>
               <input type="text" name="name" class="form-control"
-                     value="{{ tier.name if tier else '' }}" required autofocus>
+                     value="{{ (tier.name or '') if tier else '' }}" required autofocus>
             </div>
             <div class="col-md-4">
               <label class="form-label">Ohrmarke</label>
               <input type="text" name="ohrmarke" class="form-control"
-                     value="{{ tier.ohrmarke if tier else '' }}"
+                     value="{{ (tier.ohrmarke or '') if tier else '' }}"
                      placeholder="DE 09 123 45678">
             </div>
             <div class="col-md-6">
@@ -66,14 +66,14 @@
               {% set vater_wert = '' %}
               {% if tier and tier.vater_nr %}{% set vater_wert = (tier.vater_name or '') ~ ' — ' ~ tier.vater_nr %}
               {% elif tier and tier.vater_name %}{% set vater_wert = tier.vater_name %}{% endif %}
-              <input type="text" name="vater" class="form-control" list="vaterListe" data-bullsuche autocomplete="off"
+              <input type="text" name="vater" class="form-control" data-bullsuche data-ohne="{{ tier.id if tier else '' }}" autocomplete="off"
                      value="{{ vater_wert }}" placeholder="Name oder Nummer, z. B. Milchlux">
-              <datalist id="vaterListe"></datalist>
+              <div class="form-text small">Antippen: zuletzt verwendete Bullen und eigene Stiere. Eintippen: Suche in der LfL-Liste.</div>
             </div>
             <div class="col-md-6">
               <label class="form-label">Geburtsdatum</label>
               <input type="date" name="geburtsdatum" class="form-control"
-                     value="{{ tier.geburtsdatum if tier else '' }}">
+                     value="{{ (tier.geburtsdatum or '') if tier else '' }}">
             </div>
             {% if tier %}
             <div class="col-md-6">
@@ -87,7 +87,7 @@
             <div class="col-12">
               <label class="form-label">Notiz</label>
               <textarea name="notiz" class="form-control" rows="2"
-                        placeholder="Interne Notiz...">{{ tier.notiz if tier else '' }}</textarea>
+                        placeholder="Interne Notiz...">{{ (tier.notiz or '') if tier else '' }}</textarea>
             </div>
           </div>
           <div class="d-flex gap-2 mt-4">

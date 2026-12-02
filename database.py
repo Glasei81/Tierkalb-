@@ -117,6 +117,9 @@ def init_db():
             value TEXT
         );
     """)
+    # Aufräumen: Beim Bearbeiten wurde früher bei leeren Feldern der Text "None" gespeichert
+    for col in ("ohrmarke", "notiz", "geburtsdatum"):
+        conn.execute(f"UPDATE tiere SET {col} = NULL WHERE {col} = 'None'")
     # Stier bei der Besamung, Vater am Tier
     for tabelle, col in [("ereignisse", "stier_nr"), ("ereignisse", "stier_name"),
                          ("tiere", "vater_nr"), ("tiere", "vater_name")]:
@@ -746,3 +749,39 @@ def besamungs_notizen_uebernehmen():
     conn.commit()
     conn.close()
     return n
+
+
+def bullen_zuletzt(farm_id, limit=8):
+    """Bullen, die auf dem Betrieb zuletzt verwendet wurden (Besamungen, dann Väter am Tier)."""
+    conn = get_connection()
+    rows = conn.execute("""
+        SELECT stier_nr AS nummer, MAX(stier_name) AS name, MAX(datum) AS zuletzt
+        FROM ereignisse
+        WHERE farm_id = ? AND typ = 'besamung' AND (stier_nr IS NOT NULL OR stier_name IS NOT NULL)
+        GROUP BY COALESCE(stier_nr, upper(stier_name))
+        ORDER BY zuletzt DESC LIMIT ?""", (farm_id, limit)).fetchall()
+    ergebnis = [dict(r) for r in rows]
+    gesehen = {(r["nummer"] or (r["name"] or "").upper()) for r in ergebnis}
+    for r in conn.execute("""SELECT DISTINCT vater_nr AS nummer, vater_name AS name FROM tiere
+                             WHERE farm_id = ? AND (vater_nr IS NOT NULL OR vater_name IS NOT NULL)""",
+                          (farm_id,)).fetchall():
+        key = r["nummer"] or (r["name"] or "").upper()
+        if key not in gesehen and len(ergebnis) < limit:
+            gesehen.add(key)
+            ergebnis.append(dict(r))
+    for r in ergebnis:
+        b = conn.execute("SELECT name, rasse, gzw FROM bullen WHERE nummer = ?", (r["nummer"],)).fetchone() if r["nummer"] else None
+        r["rasse"], r["gzw"] = (b["rasse"], b["gzw"]) if b else (None, None)
+        if b and not r["name"]:
+            r["name"] = b["name"]
+    conn.close()
+    return ergebnis
+
+
+def eigene_stiere(farm_id, ohne_tier_id=None):
+    conn = get_connection()
+    rows = conn.execute("""SELECT id, name, ohrmarke FROM tiere
+                           WHERE farm_id = ? AND status = 'Aktiv' AND kategorie = 'stier' AND id != ?
+                           ORDER BY name""", (farm_id, ohne_tier_id or -1)).fetchall()
+    conn.close()
+    return [dict(r) for r in rows]

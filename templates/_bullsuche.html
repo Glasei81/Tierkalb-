@@ -1,29 +1,103 @@
-{# Bullensuche: Eingabefelder mit data-bullsuche bekommen Vorschläge aus der LfL-Liste.
-   Freie Eingabe bleibt möglich (z. B. eigener Stier, nicht gelisteter Bulle). #}
+{# Bullenauswahl: Eingabefelder mit data-bullsuche bekommen eine eigene Auswahlliste.
+   - leeres Feld antippen: zuletzt verwendete Bullen + eigene Stiere
+   - ab 2 Buchstaben: Treffer aus eigenen Stieren und der LfL-Liste
+   Freie Eingabe bleibt möglich. Eigene Liste statt <datalist>, weil iPhone/iPad
+   eine datalist nur unzuverlässig anzeigen. #}
+<style>
+  .bs-wrap { position: relative; }
+  .bs-menu { position: absolute; left: 0; right: 0; top: 100%; z-index: 1050; margin-top: 2px;
+             max-height: 320px; overflow-y: auto; background: #fff; border: 1px solid #dee2e6;
+             border-radius: .375rem; box-shadow: 0 .5rem 1rem rgba(0,0,0,.15); }
+  .bs-menu .bs-kopf { font-size: .72rem; font-weight: 600; color: #6c757d; padding: .45rem .75rem .15rem;
+                      text-transform: uppercase; letter-spacing: .03em; }
+  .bs-menu button { display: block; width: 100%; text-align: left; border: 0; background: none;
+                    padding: .6rem .75rem; border-top: 1px solid #f1f3f5; color: #212529; }
+  .bs-menu button:hover, .bs-menu button:active { background: #f1f8e9; }
+  .bs-menu small { color: #6c757d; }
+</style>
 <script>
 (function () {
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function info(b) {
+    return [b.rasse, b.gzw != null ? 'GZW ' + b.gzw : null].filter(Boolean).join(' · ');
+  }
   document.querySelectorAll('input[data-bullsuche]').forEach(function (inp) {
-    var dl = document.getElementById(inp.getAttribute('list'));
-    var timer;
-    inp.addEventListener('input', function () {
-      clearTimeout(timer);
-      var q = inp.value.trim();
-      if (q.length < 2 || q.indexOf('—') !== -1) return;   // Vorschlag schon gewählt
-      timer = setTimeout(function () {
-        fetch('/api/bullen?q=' + encodeURIComponent(q))
-          .then(function (r) { return r.json(); })
-          .then(function (j) {
-            dl.replaceChildren();
-            j.bullen.forEach(function (b) {
-              var o = document.createElement('option');
-              o.value = b.label;
-              o.textContent = 'GZW ' + (b.gzw == null ? '–' : b.gzw);
-              dl.appendChild(o);
-            });
-          })
-          .catch(function () {});
-      }, 200);
-    });
+    var wrap = el('div', 'bs-wrap');
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    var menu = el('div', 'bs-menu');
+    menu.hidden = true;
+    wrap.appendChild(menu);
+    var timer, schnell = null, anfrage = 0;
+
+    function zeigen(gruppen, leerText) {
+      menu.replaceChildren();
+      var n = 0;
+      gruppen.forEach(function (g) {
+        if (!g[1].length) return;
+        menu.appendChild(el('div', 'bs-kopf', g[0]));
+        g[1].forEach(function (it) {
+          var b = el('button');
+          b.type = 'button';
+          b.appendChild(el('span', 'fw-semibold', it.name));
+          if (it.info) { b.appendChild(document.createTextNode('  ')); b.appendChild(el('small', null, it.info)); }
+          b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // Fokus im Feld lassen
+          b.addEventListener('click', function () {
+            inp.value = it.label;
+            menu.hidden = true;
+            inp.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+          menu.appendChild(b);
+          n++;
+        });
+      });
+      if (!n && leerText) { menu.appendChild(el('div', 'bs-kopf', leerText)); n = 1; }
+      menu.hidden = n === 0;
+    }
+
+    function schnellLaden() {
+      if (schnell) return Promise.resolve(schnell);
+      var url = '/api/bullen/schnell' + (inp.dataset.ohne ? '?ohne=' + encodeURIComponent(inp.dataset.ohne) : '');
+      return fetch(url).then(function (r) { return r.json(); })
+        .catch(function () { return { zuletzt: [], eigene: [] }; })
+        .then(function (s) { schnell = s; return s; });
+    }
+
+    function aktualisieren() {
+      var q = inp.value.trim(), nr = ++anfrage;
+      if (q.indexOf('—') !== -1 || q.indexOf('(eigener Stier)') !== -1) { menu.hidden = true; return; }
+      if (q.length < 2) {
+        schnellLaden().then(function (s) {
+          if (nr !== anfrage) return;
+          zeigen([
+            ['Zuletzt verwendet', s.zuletzt.map(function (b) { return Object.assign({}, b, { info: info(b) }); })],
+            ['Eigene Stiere', s.eigene.map(function (b) { return Object.assign({}, b, { info: 'eigener Stier' }); })]
+          ], 'Name oder Nummer eintippen …');
+        });
+        return;
+      }
+      Promise.all([schnellLaden(), fetch('/api/bullen?q=' + encodeURIComponent(q)).then(function (r) { return r.json(); })])
+        .then(function (res) {
+          if (nr !== anfrage) return;
+          var ql = q.toLowerCase();
+          var eigene = res[0].eigene.filter(function (b) { return b.name.toLowerCase().indexOf(ql) !== -1; });
+          zeigen([
+            ['Eigene Stiere', eigene.map(function (b) { return Object.assign({}, b, { info: 'eigener Stier' }); })],
+            ['LfL-Liste', res[1].bullen.map(function (b) { return Object.assign({}, b, { info: info(b) }); })]
+          ], 'Kein Treffer, wird so als Text gespeichert');
+        })
+        .catch(function () { menu.hidden = true; });
+    }
+
+    inp.addEventListener('focus', aktualisieren);
+    inp.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(aktualisieren, 200); });
+    inp.addEventListener('blur', function () { setTimeout(function () { menu.hidden = true; }, 250); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Escape') menu.hidden = true; });
   });
 })();
 </script>

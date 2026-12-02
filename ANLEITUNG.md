@@ -93,7 +93,7 @@ Das ist der wichtigste Ablauf. HerdenPilot führt dich Schritt für Schritt durc
 **① Besamung eintragen**
 
 Am Tier → Ereignis → 💉 **Besamung**, oder per Telegram `/besamung Emma Milchlux`.
-Den **Bullen** gleich mit angeben: Ab zwei Buchstaben schlägt die App Bullen aus der LfL-Liste vor (siehe [Einstellungen](#9-einstellungen)). Ein nicht gelisteter Stier kann frei eingetragen werden.
+Den **Bullen** gleich mit angeben: **Feld antippen** zeigt die zuletzt verwendeten Bullen und deine eigenen Stiere zum Antippen. **Eintippen** sucht in der LfL-Liste (siehe [Einstellungen](#9-einstellungen)). Ein nicht gelisteter Stier kann frei eingetragen werden.
 Die App plant sofort die nächsten Termine ein.
 
 **② Tag 21: auf Stierigkeit achten** 👀
@@ -150,7 +150,7 @@ Per Telegram: `/erinnern Emma 10 Zyste kontrollieren` (in 10 Tagen) oder `/erinn
 | **Ohrmarke** | Amtliche Nummer, z. B. DE 09 123 45678 | Empfohlen |
 | **Tierart** | Rind, Schaf, Schwein, Ziege | **Ja, für die Termine** |
 | **Geschlecht** | Weiblich / Männlich | Nein |
-| **Vater** | Bulle oder Stier, mit Vorschlägen aus der LfL-Liste | Nein |
+| **Vater** | Bulle oder Stier: antippen und aus der Liste wählen (zuletzt verwendet, eigene Stiere, LfL-Liste) | Nein |
 | **Kategorie** | Kuh, Färse, Kalb oder Stier: bestimmt den Reiter im Dashboard | Ja (vorausgewählt) |
 | **Geburtsdatum** | Geburtstag des Tieres | Nein |
 | **Notiz** | Interne Anmerkung | Nein |
@@ -262,7 +262,7 @@ Passt ein Wert bei dir nicht, kannst du ihn hier ändern. Alle Termine richten s
 
 Ganz unten → **„Liste einlesen / ansehen“**. Die **Gesamtzuchtwertliste (GZL)** der LfL Bayern als ZIP herunterladen und hier hochladen. Danach:
 
-- Bei der **Besamung** und beim **Vater** eines Tiers schlägt die App Bullen vor
+- Bei der **Besamung** und beim **Vater** eines Tiers wählst du den Bullen aus einer Liste: Antippen zeigt die zuletzt verwendeten Bullen und eigenen Stiere, Eintippen sucht in der ganzen Liste
 - Ein Tipp auf einen Bullen zeigt seine **Zuchtwerte** (Gesamt-, Milch-, Fleisch- und Fitnesswert mit Sicherheit) und seine **Vaterlinie**
 - Die LfL veröffentlicht mehrmals im Jahr neue Werte: einfach die neue Liste hochladen. Deine Einträge bleiben erhalten.
 

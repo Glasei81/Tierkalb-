@@ -653,6 +653,30 @@ def bullen_api():
         for b in db.bullen_suchen(request.args.get("q", ""))]}
 
 
+@app.route("/api/bullen/schnell")
+@require_farm
+def bullen_schnellwahl():
+    """Auswahl ohne Tippen: zuletzt verwendete Bullen und eigene Stiere."""
+    fid = get_farm_id()
+    try:
+        ohne = int(request.args.get("ohne", "0") or 0)
+    except ValueError:
+        ohne = 0
+    zuletzt = []
+    for b in db.bullen_zuletzt(fid):
+        name = b["name"] or b["nummer"]
+        if b["nummer"] and b["rasse"]:
+            label = f"{name} — {b['rasse']} — {b['nummer']}"
+        elif b["nummer"]:
+            label = f"{name} — {b['nummer']}" if b["name"] else b["nummer"]
+        else:
+            label = name
+        zuletzt.append({"label": label, "name": name, "rasse": b["rasse"], "gzw": b["gzw"], "nummer": b["nummer"]})
+    eigene = [{"label": f"{t['name']} (eigener Stier)", "name": t["name"]}
+              for t in db.eigene_stiere(fid, ohne)]
+    return {"zuletzt": zuletzt, "eigene": eigene}
+
+
 @app.route("/bulle/<nummer>")
 @require_farm
 def bulle_detail(nummer):
