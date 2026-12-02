@@ -24,7 +24,7 @@ UMRINDERN_AB_TAG = 5       # Brunft frühestens so viele Tage nach Besamung zäh
 
 # Reihenfolge innerhalb eines Tages: wichtiger zuerst
 PRIO = {"nachbesamen": 0, "tk_fehlt": 0, "kalbung_ueberfaellig": 0,
-        "kontrolle": 1, "tu": 1, "erinnerung": 1, "kalbung": 2, "brunft": 3}
+        "kontrolle": 1, "tu": 1, "erinnerung": 1, "trockenstellen": 1, "kalbung": 2, "brunft": 3}
 
 
 def _d(s):
@@ -46,6 +46,7 @@ def ablauf(tier, ereignisse, heute=None):
     zyklus = tier.get("brunft_zyklus") or 0
     tragzeit = tier.get("tragzeit") or 0
     tk_tag = tier.get("tk_tag") or 0
+    trocken_tage = tier.get("trocken_tage") or 0
     res = {"status": None, "text": "", "termine": [],
            "besamung": None, "tag": None, "kalbung": None}
     if tier.get("geschlecht") == "männlich" or tier.get("kategorie") in ("kalb", "stier") or not tragzeit:
@@ -80,8 +81,16 @@ def ablauf(tier, ereignisse, heute=None):
         res["kalbung"] = k
         if k < heute:
             termin(k, "kalbung_ueberfaellig", "Kalbung überfällig? Geburt eintragen")
-        else:
-            termin(k, "kalbung", "Kalbung erwartet" + ("" if bestaetigt else " (nicht bestätigt)"))
+            return k
+        termin(k, "kalbung", "Kalbung erwartet" + ("" if bestaetigt else " (nicht bestätigt)"))
+        # Trockenstellen: nur Kühe (Färsen werden noch nicht gemolken), solange nicht eingetragen
+        if trocken_tage and tier.get("kategorie") != "faerse":
+            tr = letzte("trocken", nach=b)
+            if tr:
+                res["trocken"] = tr
+            else:
+                termin(k - timedelta(days=trocken_tage), "trockenstellen",
+                       f"Trockenstellen ({trocken_tage} Tage vor der Kalbung)")
         return k
 
     lg = letzte("geburt")
@@ -117,6 +126,8 @@ def ablauf(tier, ereignisse, heute=None):
         res["status"] = "traechtig"
         k = kalbung(b, bestaetigt=True)
         res["text"] = f"trächtig (TU {_fmt(ergebnis[0])}) — Kalbung ca. {_fmt(k)}"
+        if res.get("trocken"):
+            res["text"] += f" · trockengestellt {_fmt(res['trocken'])}"
         return res
 
     # besamt, noch kein Ergebnis
@@ -140,6 +151,8 @@ def ablauf(tier, ereignisse, heute=None):
     res["status"] = "traechtig_angenommen"
     k = kalbung(b, bestaetigt=False)
     res["text"] = f"vermutlich trächtig (besamt {_fmt(b)}, keine TU eingetragen) — Kalbung ca. {_fmt(k)}"
+    if res.get("trocken"):
+        res["text"] += f" · trockengestellt {_fmt(res['trocken'])}"
     return res
 
 
@@ -166,7 +179,8 @@ def gruppieren(termine, heute=None):
     heute = heute or date.today()
     g = {"ueberfaellig": [], "heute": [], "woche": [], "spaeter": []}
     for tm in termine:
-        if tm["art"] in ("tk_fehlt", "kalbung_ueberfaellig") or (tm["art"] == "erinnerung" and tm["datum"] < heute):
+        if tm["art"] in ("tk_fehlt", "kalbung_ueberfaellig") or \
+                (tm["art"] in ("erinnerung", "trockenstellen") and tm["datum"] < heute):
             g["ueberfaellig"].append(tm)
         elif tm["datum"] <= heute:
             g["heute"].append(tm)

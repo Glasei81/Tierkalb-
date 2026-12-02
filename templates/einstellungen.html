@@ -30,11 +30,11 @@
           <p class="text-muted small">
             Grundlage für die Termine: Nach der Besamung wird nach <strong>einem Brunftzyklus</strong>
             auf Stierigkeit geachtet, am <strong>TU-Tag</strong> auf Trächtigkeit untersucht,
-            nach der <strong>Tragzeit</strong> die Kalbung erwartet.
+            nach der <strong>Tragzeit</strong> die Kalbung erwartet, vorher wird ans <strong>Trockenstellen</strong> erinnert.
           </p>
           <div class="table-responsive">
             <table class="table table-sm align-middle mb-0">
-              <thead><tr><th>Tierart</th><th>Brunftzyklus</th><th>TU-Tag</th><th>Tragzeit</th></tr></thead>
+              <thead><tr><th>Tierart</th><th>Brunftzyklus</th><th>TU-Tag</th><th>Tragzeit</th><th>Trocken&shy;stellen</th></tr></thead>
               <tbody>
               {% for ta in tierarten %}
                 <tr>
@@ -42,12 +42,14 @@
                   <td><input type="number" min="1" max="400" name="ta_{{ ta.id }}_brunft" value="{{ ta.brunft_zyklus or '' }}" class="form-control form-control-sm" style="max-width:80px"></td>
                   <td><input type="number" min="1" max="400" name="ta_{{ ta.id }}_tk" value="{{ ta.tk_tag or '' }}" class="form-control form-control-sm" style="max-width:80px"></td>
                   <td><input type="number" min="1" max="400" name="ta_{{ ta.id }}_tragzeit" value="{{ ta.tragzeit or '' }}" class="form-control form-control-sm" style="max-width:90px"></td>
+                  <td><input type="number" min="0" max="200" name="ta_{{ ta.id }}_trocken" value="{{ ta.trocken_tage or '' }}" placeholder="–" class="form-control form-control-sm" style="max-width:80px"></td>
                 </tr>
               {% endfor %}
               </tbody>
             </table>
           </div>
-          <div class="form-text small">Angaben in Tagen. Rinder (Fleckvieh): 21 · 28 · 290.</div>
+          <div class="form-text small">Angaben in Tagen. Rinder (Fleckvieh): 21 · 28 · 290 · 60.
+            <strong>Trockenstellen</strong> = Tage vor der Kalbung, nur für Kühe (nicht Färsen). Leer lassen = kein Termin.</div>
         </div>
       </div>
 

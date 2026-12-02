@@ -87,6 +87,7 @@ def set_bot_commands(token: str) -> bool:
         {"command": "besamung",   "description": "Besamung: /besamung Emma [Bulle] [Datum] [Kosten €]"},
         {"command": "brunft",     "description": "Brunft eintragen: /brunft Emma"},
         {"command": "geburt",     "description": "Geburt eintragen: /geburt Emma"},
+        {"command": "trocken",    "description": "Trockengestellt: /trocken Emma"},
         {"command": "tk",         "description": "Trächtigkeitsuntersuchung: /tk Emma ja|nein"},
         {"command": "erinnern",   "description": "Erinnerung: /erinnern Emma 10 Zyste kontrollieren"},
         {"command": "erledigt",   "description": "Erinnerung abhaken: /erledigt Emma"},
@@ -138,7 +139,8 @@ def datum_parsen(datum_str: str):
 
 
 _ICON = {"nachbesamen": "🔴", "kontrolle": "👀", "tu": "🔬", "tk_fehlt": "⚠️",
-         "kalbung": "🐣", "kalbung_ueberfaellig": "⚠️", "brunft": "🌸", "erinnerung": "🔔"}
+         "kalbung": "🐣", "kalbung_ueberfaellig": "⚠️", "brunft": "🌸", "erinnerung": "🔔",
+         "trockenstellen": "💧"}
 _GRUPPEN_TITEL = {"ueberfaellig": "⚠️ <b>ÜBERFÄLLIG</b>", "heute": "📌 <b>HEUTE</b>",
                   "woche": "📅 <b>NÄCHSTE 7 TAGE</b>", "spaeter": "🗓 <b>SPÄTER</b>"}
 
@@ -227,6 +229,7 @@ def build_hilfe_message(farm_name: str) -> str:
         "<b>Nach der Besamung:</b>\n"
         "Tag 21: auf Stierigkeit achten — stierig? → /brunft Emma, dann nachbesamen\n"
         "Tag 28: Trächtigkeitsuntersuchung → /tk Emma ja  oder  /tk Emma nein\n"
+        "Vor der Kalbung (Standard 60 Tage): trockenstellen → /trocken Emma\n"
         "Die Termine stehen in /status und in der Morgenmeldung.\n\n"
         "<b>Eigene Erinnerungen:</b>\n"
         "/erinnern Emma 10 Zyste kontrollieren — in 10 Tagen\n"
@@ -343,7 +346,8 @@ def cmd_ereignis(args: list, typ: str, farm_id: str, notiz: str = "") -> str:
         return f"❌ <b>{tier['name']}</b> ist männlich — {typ.capitalize()} nicht möglich."
     zur_kuh = db.add_ereignis(farm_id, tier["id"], typ, ereignis_datum.isoformat(), notiz)
     dat_fmt = ereignis_datum.strftime("%d.%m.%Y")
-    labels = {"besamung": "💉 Besamung", "brunft": "🌸 Brunft", "geburt": "🐣 Geburt", "tierarzt": "🩺 Tierarzt"}
+    labels = {"besamung": "💉 Besamung", "brunft": "🌸 Brunft", "geburt": "🐣 Geburt", "tierarzt": "🩺 Tierarzt",
+              "trocken": "💧 Trockengestellt"}
     label = labels.get(typ, typ.capitalize()) + (f" ({notiz})" if notiz else "")
     antwort = f"✅ {label} für <b>{tier['name']}</b> eingetragen ({dat_fmt})."
     if zur_kuh:
@@ -594,6 +598,7 @@ def handle_command(text: str, farm_id: str, farm_name: str):
     elif cmd == "/besamung":   return cmd_besamung(args, farm_id)
     elif cmd == "/brunft":     return cmd_ereignis(args, "brunft", farm_id)
     elif cmd == "/geburt":     return cmd_ereignis(args, "geburt", farm_id)
+    elif cmd == "/trocken":    return cmd_ereignis(args, "trocken", farm_id)
     elif cmd == "/impfung":    return cmd_ereignis(args, "tierarzt", farm_id, notiz="Impfung")
     elif cmd == "/tk":         return cmd_tk(args, farm_id)
     elif cmd == "/erinnern":   return cmd_erinnern(args, farm_id)

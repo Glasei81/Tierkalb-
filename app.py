@@ -194,7 +194,8 @@ def setup():
         fid = db.create_farm(farm_name, owner_name)
         session["farm_id"] = fid
         for name, cfg in TIERARTEN.items():
-            db.upsert_tierart(fid, name, cfg["brunft"], cfg["tragzeit"], cfg["emoji"], cfg.get("tk_tage"))
+            db.upsert_tierart(fid, name, cfg["brunft"], cfg["tragzeit"], cfg["emoji"], cfg.get("tk_tage"),
+                              cfg.get("trocken_tage") or 0)
         db.set_config(fid, "mig_rind_tragzeit_290", "1")
         db.set_config(fid, "lang", request.form.get("lang", "de"))
         flash("Willkommen! Farm wurde erstellt.", "success")
@@ -722,7 +723,9 @@ def einstellungen():
             except ValueError:
                 continue
             if all(1 <= w <= 400 for w in werte):
-                db.update_tierart_fristen(fid, ta["id"], *werte)
+                trocken = request.form.get(f"ta_{ta['id']}_trocken", "").strip()
+                trocken = int(trocken) if trocken.isdigit() and int(trocken) <= 200 else 0   # leer = aus
+                db.update_tierart_fristen(fid, ta["id"], *werte, trocken)
         if not LOGIN_PASSWORD:
             if request.form.get("login_password_remove"):
                 db.set_config(fid, "login_password_hash", "")

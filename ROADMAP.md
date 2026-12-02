@@ -56,7 +56,7 @@
 | 18.11. | Updates II & Feinschliff | Passwort aus `.env`; **Meldezeit einstellbar**; **Passwort in den Einstellungen**; **`/update` per Telegram/Knopf** + Pi-Setup-Skript; Cookie-Fix; Update-Prüfung gegen Code-Stand; `.dockerignore`; Formular-Fix Einstellungen; diese Roadmap |
 | 19.11. | Bedarfsklärung | Gespräch mit Vinzenz: keine Tierliste, Stammbaum verfügbar → E14; Testbetrieb mit Erfassung von Hand. LfL-Bullenliste (GZL) an echten Daten geprüft → E15 |
 | 20.11. | Fruchtbarkeits-Ablauf | Fragebogen 2 beantwortet (Fleckvieh). **Termine nach der Besamung**: Tag 21 Stierigkeit → nachbesamen, Tag 28 Trächtigkeitsuntersuchung mit Ergebnis, Kalbung nach 290 Tagen; Terminliste oben im Dashboard, in `/status` und in der Morgenmeldung; `/tk Emma ja/nein`; Fristen je Tierart in den Einstellungen; Impfung läuft unter Tierarzt (E16, E17). **Bedienungsanleitung in der App** (Menü → Anleitung), überarbeitet und nach Aufgaben gegliedert (E18). **Reiter Kühe · Färsen · Kälber · Stiere**, Färse wird bei der ersten Geburt automatisch Kuh (E19) |
-| 02.12. | Bullenliste & Erinnerungen | **LfL-Bullenliste einlesen** (alle 6 Rassen, 20.322 Bullen), Bulle bei der Besamung und Vater am Tier mit Vorschlägen, Bullenseite mit Zuchtwerten und Vaterlinie, Nummer aus Besamungs-Notizen übernommen (E15 Stufe 1). **Eigene Erinnerungen** je Tier, z. B. Zysten-Kontrolle, auch per Telegram (E20) |
+| 02.12. | Bullenliste & Erinnerungen | **LfL-Bullenliste einlesen** (alle 6 Rassen, 20.322 Bullen), Bulle bei der Besamung und Vater am Tier mit Vorschlägen, Bullenseite mit Zuchtwerten und Vaterlinie, Nummer aus Besamungs-Notizen übernommen (E15 Stufe 1). **Eigene Erinnerungen** je Tier, z. B. Zysten-Kontrolle, auch per Telegram (E20). iPhone-Upload-Fix. **Trockenstellen 60 Tage vor der Kalbung** im Ablauf (E21) |
 
 Details zu jedem Schritt: `git log` bzw. die Commit-Liste auf GitHub.
 
@@ -220,6 +220,14 @@ Jede Weichenstellung mit **Warum**, **Verworfenes** und **Rückweg**. Verworfene
 - **Übernahme:** Eine Bullennummer in der Notiz einer Besamung wird übernommen. Der Name wird nach dem Einlesen ergänzt.
 - **Neue Pakete:** `openpyxl` zum Lesen der Excel-Dateien
 - **Offen für Stufe 2:** Kalb bei der Geburt anlegen mit automatischem Vater (Regel „letzte Besamung“ plus Plausibilitäts-Check), Mutter verknüpfen, Schnappschuss der Zuchtwerte bei der Besamung, Stammbaum-Ansicht am Tier, Inzucht-Warnung.
+
+### E21 — Trockenstellen im Ablauf · *02.12.2026 · gilt*
+- **Anlass:** Wunsch von Vinzenz: 60 Tage vor der Kalbung soll die Info kommen, dass die Kuh trockengestellt werden muss.
+- **Entscheidung:**
+  - Termin **„Trockenstellen“** = erwartete Kalbung minus 60 Tage. Gilt für bestätigt und vermutlich trächtige Tiere, **nur Kühe**, nicht Färsen (die werden noch nicht gemolken).
+  - Neues Ereignis **„💧 Trockengestellt“**, per Telegram `/trocken Emma`. Danach verschwindet der Termin, der Stand zeigt „trockengestellt am …“. Ist der Tag vorbei und nichts eingetragen, steht der Termin unter **Überfällig**.
+  - Die Frist ist je Tierart in den Einstellungen änderbar (Rinder 60). Leer = kein Termin, gespeichert als 0, damit es auch nach einem Neustart aus bleibt.
+- **Rückweg:** Frist leer lassen (sofort) oder `git revert`. Die Spalte `trocken_tage` ignorieren ältere Versionen.
 ---
 
 ## 4. Fehler & Lehren
@@ -329,7 +337,7 @@ Nicht sinnvoll:
 
 ### Weitere Überwachungspunkte beim Rind (vorgeschlagen 02.12.2026, mit Vinzenz zu besprechen)
 Die meisten lassen sich als **automatische Termine** aus vorhandenen Einträgen ableiten, wie der Ablauf in E16:
-- **Trockenstellen** ca. 6–8 Wochen vor der Kalbung (bei Milchnutzung; aus Besamung + Tragzeit)
+- ~~**Trockenstellen**~~: umgesetzt am 02.12.2026, 60 Tage vor der Kalbung (E21)
 - **Abkalbebox / Vorbereitung** ca. 2–3 Wochen vor der Kalbung
 - **Puerperalkontrolle** (Gebärmutter nach der Kalbung) ca. 3–5 Wochen nach der Kalbung
 - **Freiwillige Wartezeit:** ab wann nach der Kalbung wieder besamt wird (ca. 50–60 Tage), dann Brunftbeobachtung

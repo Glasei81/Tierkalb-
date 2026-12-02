@@ -141,10 +141,17 @@ def init_db():
         conn.execute("ALTER TABLE tierarten ADD COLUMN tk_tag INTEGER")
     except Exception:
         pass
+    # Trockenstellen: Tage vor der Kalbung (Rind 60). 0 = bewusst ausgeschaltet.
+    try:
+        conn.execute("ALTER TABLE tierarten ADD COLUMN trocken_tage INTEGER")
+    except Exception:
+        pass
     from tierarten import TIERARTEN
     for name, cfg in TIERARTEN.items():
         conn.execute("UPDATE tierarten SET tk_tag = ? WHERE name = ? AND tk_tag IS NULL",
                      (cfg.get("tk_tage"), name))
+        conn.execute("UPDATE tierarten SET trocken_tage = ? WHERE name = ? AND trocken_tage IS NULL",
+                     (cfg.get("trocken_tage") or 0, name))
     # Einmalig: Rinder-Tragzeit 280 → 290 Tage (Fleckvieh). Danach in den Einstellungen änderbar.
     for (fid,) in conn.execute("SELECT id FROM farms").fetchall():
         done = conn.execute("SELECT 1 FROM config WHERE farm_id = ? AND key = 'mig_rind_tragzeit_290'",
@@ -198,27 +205,28 @@ def get_config(farm_id, key, default=None):
     return row["value"] if row else default
 
 
-def upsert_tierart(farm_id, name, brunft, tragzeit, emoji, tk_tag=None):
+def upsert_tierart(farm_id, name, brunft, tragzeit, emoji, tk_tag=None, trocken_tage=None):
     conn = get_connection()
     conn.execute("""
-        INSERT INTO tierarten (farm_id, name, brunft_zyklus, tragzeit, emoji, tk_tag)
-        VALUES (?, ?, ?, ?, ?, ?)
+        INSERT INTO tierarten (farm_id, name, brunft_zyklus, tragzeit, emoji, tk_tag, trocken_tage)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(farm_id, name) DO UPDATE SET
             brunft_zyklus = excluded.brunft_zyklus,
             tragzeit = excluded.tragzeit,
             emoji = excluded.emoji,
-            tk_tag = COALESCE(excluded.tk_tag, tierarten.tk_tag)
-    """, (farm_id, name, brunft, tragzeit, emoji, tk_tag))
+            tk_tag = COALESCE(excluded.tk_tag, tierarten.tk_tag),
+            trocken_tage = COALESCE(excluded.trocken_tage, tierarten.trocken_tage)
+    """, (farm_id, name, brunft, tragzeit, emoji, tk_tag, trocken_tage))
     conn.commit()
     conn.close()
 
 
-def update_tierart_fristen(farm_id, tierart_id, brunft_zyklus, tragzeit, tk_tag):
+def update_tierart_fristen(farm_id, tierart_id, brunft_zyklus, tragzeit, tk_tag, trocken_tage=0):
     conn = get_connection()
     conn.execute("""
-        UPDATE tierarten SET brunft_zyklus = ?, tragzeit = ?, tk_tag = ?
+        UPDATE tierarten SET brunft_zyklus = ?, tragzeit = ?, tk_tag = ?, trocken_tage = ?
         WHERE id = ? AND farm_id = ?
-    """, (brunft_zyklus, tragzeit, tk_tag, tierart_id, farm_id))
+    """, (brunft_zyklus, tragzeit, tk_tag, trocken_tage or 0, tierart_id, farm_id))
     conn.commit()
     conn.close()
 
@@ -295,7 +303,7 @@ def get_alle_tiere(farm_id, nur_aktiv=True):
     where = "AND t.status='Aktiv'" if nur_aktiv else ""
     rows = conn.execute(f"""
         SELECT t.*, ta.name AS tierart_name,
-               ta.brunft_zyklus, ta.tragzeit, ta.tk_tag, ta.emoji
+               ta.brunft_zyklus, ta.tragzeit, ta.tk_tag, ta.trocken_tage, ta.emoji
         FROM tiere t
         LEFT JOIN tierarten ta ON t.tierart_id = ta.id
         WHERE t.farm_id=? {where}
@@ -309,7 +317,7 @@ def get_tier_by_id(tier_id, farm_id):
     conn = get_connection()
     row = conn.execute("""
         SELECT t.*, ta.name AS tierart_name,
-               ta.brunft_zyklus, ta.tragzeit, ta.tk_tag, ta.emoji
+               ta.brunft_zyklus, ta.tragzeit, ta.tk_tag, ta.trocken_tage, ta.emoji
         FROM tiere t
         LEFT JOIN tierarten ta ON t.tierart_id = ta.id
         WHERE t.id=? AND t.farm_id=?

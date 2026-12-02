@@ -72,6 +72,7 @@ Ganz oben auf dem Dashboard steht, **was bei welcher Kuh als Nächstes ansteht**
 | 👀 | **Auf Stierigkeit achten (Tag 21)** | Kuh beobachten. Stierig? → Brunft eintragen |
 | 🔬 | **Trächtigkeitsuntersuchung (Tag 28)** | Untersuchen lassen, danach das Ergebnis eintragen |
 | ⚠️ | **Ergebnis Trächtigkeitsuntersuchung eintragen** | Die Untersuchung ist vorbei, das Ergebnis fehlt noch |
+| 💧 | **Trockenstellen** | Kuh trockenstellen, dann **💧 Trockengestellt** eintragen |
 | 🐣 | **Kalbung erwartet** | Kalbetermin. „nicht bestätigt“ heißt: ohne Untersuchung |
 | ⚠️ | **Kalbung überfällig?** | Termin vorbei. Geburt eintragen, falls schon gekalbt |
 | 🌸 | **Brunft erwartet** | Auf Stierigkeit achten (Kuh ist nicht trächtig) |
@@ -112,7 +113,11 @@ Nach der Untersuchung das Ergebnis eintragen:
 - ❌ **TU: nicht trächtig**, per Telegram `/tk Emma nein`
   → Die App erwartet die nächste Brunft. Wieder stierig? → Brunft eintragen → nachbesamen.
 
-**④ Kalbung** 🐣
+**④ Trockenstellen** 💧
+
+**60 Tage vor der Kalbung** erinnert die App ans Trockenstellen. Das gilt nur für **Kühe**, Färsen werden noch nicht gemolken. Danach 💧 **Trockengestellt** eintragen, per Telegram `/trocken Emma`. Ist der Tag vorbei und nichts eingetragen, steht der Termin unter **Überfällig**.
+
+**⑤ Kalbung** 🐣
 
 Wenn die Kuh gekalbt hat: 🐣 **Geburt** eintragen. Danach ist sie wieder „offen“, und der Kreislauf beginnt mit der nächsten Brunft.
 
@@ -172,6 +177,7 @@ Schneller per Telegram: `/neues_tier Emma Kuh`, `/neues_tier Resi Färse`, `/neu
     - 🌸 **Brunft**: Tier ist stierig
     - 💉 **Besamung**: Tier wurde besamt
     - ✅ **TU: trächtig** / ❌ **TU: nicht trächtig**: Ergebnis der Trächtigkeitsuntersuchung
+    - 💧 **Trockengestellt**: Kuh wurde trockengestellt
     - 🐣 **Geburt**: Tier hat gekalbt
     - 🩺 **Tierarzt / Impfung**: Tierarztbesuch oder Impfung, die Art in die Notiz schreiben
     - 📝 **Sonstiges**: beliebiger Vermerk
@@ -219,6 +225,7 @@ Mit Telegram trägst du direkt vom Handy ein, ohne die App zu öffnen. Jeden Mor
 | `/brunft` | `/brunft Emma` | Kuh ist stierig. Nach einer Besamung meldet die App „nachbesamen!“ |
 | `/tk` | `/tk Emma ja` | Untersuchung: trächtig |
 | | `/tk Emma nein` | Untersuchung: nicht trächtig |
+| `/trocken` | `/trocken Emma` | Kuh wurde trockengestellt |
 | `/geburt` | `/geburt Emma` | Kuh hat gekalbt |
 | `/erinnern` | `/erinnern Emma 10 Zyste kontrollieren` | Eigene Erinnerung in 10 Tagen (oder mit Datum) |
 | `/erledigt` | `/erledigt Emma` | Nächste Erinnerung abhaken |
@@ -247,6 +254,7 @@ Hier stehen die Tage, mit denen die Termine berechnet werden. Für Rinder (Fleck
 | Brunftzyklus | 21 Tage | Wann nach der Besamung auf Stierigkeit achten |
 | Untersuchungstag | 28 Tage | Wann die Trächtigkeitsuntersuchung ansteht |
 | Tragzeit | 290 Tage | Wann die Kalbung erwartet wird |
+| Trockenstellen | 60 Tage | Wie viele Tage **vor** der Kalbung ans Trockenstellen erinnert wird (nur Kühe). Leer = aus |
 
 Passt ein Wert bei dir nicht, kannst du ihn hier ändern. Alle Termine richten sich sofort danach.
 

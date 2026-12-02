@@ -38,7 +38,7 @@
 {% endif %}
 
 {% if fb_ablauf and fb_ablauf.text %}
-{% set ICON = {'nachbesamen':'🔴','kontrolle':'👀','tu':'🔬','tk_fehlt':'⚠️','kalbung':'🐣','kalbung_ueberfaellig':'⚠️','brunft':'🌸','erinnerung':'🔔'} %}
+{% set ICON = {'nachbesamen':'🔴','kontrolle':'👀','tu':'🔬','tk_fehlt':'⚠️','kalbung':'🐣','kalbung_ueberfaellig':'⚠️','brunft':'🌸','erinnerung':'🔔','trockenstellen':'💧'} %}
 <div class="alert {{ 'alert-danger' if fb_ablauf.status in ('nachbesamen','tk_fehlt') else 'alert-success' }} border-0 mb-4">
   <div><i class="bi bi-heart-pulse"></i> <strong>Stand:</strong> {{ fb_ablauf.text }}</div>
   {% if fb_termine %}

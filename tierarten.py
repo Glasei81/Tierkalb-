@@ -1,9 +1,10 @@
 # Tierart-Konfigurationen für HerdenPilot
 # Voreinstellungen für neue Betriebe; je Betrieb in den Einstellungen änderbar.
-# Rinder: Tragzeit 290 Tage (Fleckvieh), Brunft-Kontrolle Tag 21, Trächtigkeitsuntersuchung Tag 28.
+# Rinder: Tragzeit 290 Tage (Fleckvieh), Brunft-Kontrolle Tag 21, Trächtigkeitsuntersuchung Tag 28,
+# Trockenstellen 60 Tage vor der Kalbung (nur Kühe, nicht Färsen).
 
 TIERARTEN = {
-    "Rinder":   {"brunft": 21,   "tragzeit": 290, "tk_tage": 28, "label": "Kalben",      "emoji": "🐄"},
+    "Rinder":   {"brunft": 21,   "tragzeit": 290, "tk_tage": 28, "trocken_tage": 60, "label": "Kalben",      "emoji": "🐄"},
     "Schafe":   {"brunft": 17,   "tragzeit": 150, "tk_tage": 20, "label": "Lammzeit",    "emoji": "🐑"},
     "Schweine": {"brunft": 21,   "tragzeit": 114, "tk_tage": 21, "label": "Abferkelung", "emoji": "🐷"},
     "Ziegen":   {"brunft": 21,   "tragzeit": 150, "tk_tage": 20, "label": "Kitzung",     "emoji": "🐐"},
@@ -42,6 +43,7 @@ EREIGNIS_TYPEN = [
     ("besamung",  "💉 Besamung"),
     ("tk_pos",    "✅ TU: trächtig"),
     ("tk_neg",    "❌ TU: nicht trächtig"),
+    ("trocken",   "💧 Trockengestellt"),
     ("geburt",    "🐣 Geburt"),
     ("tierarzt",  "🩺 Tierarzt / Impfung"),
     ("sonstiges", "📝 Sonstiges"),
@@ -53,6 +55,7 @@ EREIGNIS_LABEL = {
     "besamung":  "💉 Besamung",
     "tk_pos":    "✅ Trächtigkeitsuntersuchung: trächtig",
     "tk_neg":    "❌ Trächtigkeitsuntersuchung: nicht trächtig",
+    "trocken":   "💧 Trockengestellt",
     "geburt":    "🐣 Geburt",
     "tierarzt":  "🩺 Tierarzt",
     "impfung":   "💊 Impfung",
