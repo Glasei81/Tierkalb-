@@ -197,6 +197,10 @@ curl -fsSL https://raw.githubusercontent.com/Glasei81/Tierkalb-/main/setup-pi.sh
 
 Das Skript installiert Docker, lädt HerdenPilot, startet es und richtet das automatische Update ein. Am Ende fragt es optional nach Tailscale für den Fernzugriff.
 
+**Gerät für einen anderen Betrieb fertig einrichten** (Hardware, Tailscale, Daten übernehmen, Übergabe): siehe die Checkliste [EINRICHTUNG-PI.md](EINRICHTUNG-PI.md).
+
+> ⚠️ **Tailscale:** Geräte werden standardmäßig nach 180 Tagen abgemeldet. Für einen Server abschalten: login.tailscale.com → Machines → Gerät → „…“ → **Disable key expiry**.
+
 ## Updates per Telegram oder Knopfdruck (Raspberry Pi / Server)
 
 Auf einem bestehenden Gerät einmalig im HerdenPilot-Ordner:

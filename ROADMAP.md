@@ -57,6 +57,7 @@
 | 19.11. | Bedarfsklärung | Gespräch mit Vinzenz: keine Tierliste, Stammbaum verfügbar → E14; Testbetrieb mit Erfassung von Hand. LfL-Bullenliste (GZL) an echten Daten geprüft → E15 |
 | 20.11. | Fruchtbarkeits-Ablauf | Fragebogen 2 beantwortet (Fleckvieh). **Termine nach der Besamung**: Tag 21 Stierigkeit → nachbesamen, Tag 28 Trächtigkeitsuntersuchung mit Ergebnis, Kalbung nach 290 Tagen; Terminliste oben im Dashboard, in `/status` und in der Morgenmeldung; `/tk Emma ja/nein`; Fristen je Tierart in den Einstellungen; Impfung läuft unter Tierarzt (E16, E17). **Bedienungsanleitung in der App** (Menü → Anleitung), überarbeitet und nach Aufgaben gegliedert (E18). **Reiter Kühe · Färsen · Kälber · Stiere**, Färse wird bei der ersten Geburt automatisch Kuh (E19) |
 | 02.12. | Bullenliste & Erinnerungen | **LfL-Bullenliste einlesen** (alle 6 Rassen, 20.322 Bullen), Bulle bei der Besamung und Vater am Tier mit Vorschlägen, Bullenseite mit Zuchtwerten und Vaterlinie, Nummer aus Besamungs-Notizen übernommen (E15 Stufe 1). **Eigene Erinnerungen** je Tier, z. B. Zysten-Kontrolle, auch per Telegram (E20). iPhone-Upload-Fix. **Trockenstellen 60 Tage vor der Kalbung** im Ablauf (E21). **Bullen-Auswahlliste** (zuletzt verwendet, eigene Stiere, LfL-Suche) statt Browser-Vorschlägen; Fehler „None“ in Ohrmarke/Notiz behoben |
+| 05.12. | Eigenes Gerät für Vinzenz | Checkliste **EINRICHTUNG-PI.md** (Hardware A/B/C mit ehrlichen Preisen, Einrichtung, Tailscale, Datenumzug, Übergabe), Skript **daten-uebernehmen.sh**, Setup-Skript mit Hinweis auf Key Expiry (E22) |
 
 Details zu jedem Schritt: `git log` bzw. die Commit-Liste auf GitHub.
 
@@ -228,6 +229,16 @@ Jede Weichenstellung mit **Warum**, **Verworfenes** und **Rückweg**. Verworfene
   - Neues Ereignis **„💧 Trockengestellt“**, per Telegram `/trocken Emma`. Danach verschwindet der Termin, der Stand zeigt „trockengestellt am …“. Ist der Tag vorbei und nichts eingetragen, steht der Termin unter **Überfällig**.
   - Die Frist ist je Tierart in den Einstellungen änderbar (Rinder 60). Leer = kein Termin, gespeichert als 0, damit es auch nach einem Neustart aus bleibt.
 - **Rückweg:** Frist leer lassen (sofort) oder `git revert`. Die Spalte `trocken_tage` ignorieren ältere Versionen.
+
+### E22 — Eigenes Gerät je Betrieb, vom Admin fertig eingerichtet · *05.12.2026 · gilt*
+- **Entscheidung:** Vinzenz bekommt ein eigenes Gerät, das Stefan bei sich fertig einrichtet. Vinzenz steckt nur LAN und Strom ein. **Keine IP-Anpassung:** Der Zugriff läuft über Namen (`herdenpilot.local`, Tailscale-Name, Funnel-Adresse), Telegram ohnehin übers Internet.
+- **Hardware:** drei Varianten mit ehrlichen Preisen (die frühere Schätzung „ca. 150 € mit SSD“ war zu niedrig):
+  - A: Pi-Set mit Dauerbetrieb-SD-Karte, ca. 150–170 €
+  - B: Pi mit SSD, ca. 190–240 €
+  - C: gebrauchter Mini-PC mit SSD, ca. 80–150 €
+- **Tailscale im Netz des Admins,** **Key Expiry abgeschaltet** (Lehre aus dem Ausfall am 04.12.)
+- **Datenumzug** mit `daten-uebernehmen.sh`. Das Skript hält das alte Gerät an, damit derselbe Telegram-Bot nicht doppelt läuft, sichert die bisherigen Daten und nimmt keine Update-Steuerdateien mit. Getestet mit nachgebildetem SSH/SCP. Ein Test mit zwei echten Geräten steht noch aus.
+- **Rückweg:** Die Daten bleiben auf dem alten Gerät erhalten (nur angehalten bzw. umbenannt).
 ---
 
 ## 4. Fehler & Lehren
@@ -241,6 +252,7 @@ Jede Weichenstellung mit **Warum**, **Verworfenes** und **Rückweg**. Verworfene
 | 18.11. | `.env` (Passwort) und `data` landeten im Docker-Image | keine `.dockerignore` | `.dockerignore` (`86b044f`) | — |
 | 18.11. | „Speichern" wirkungslos, sobald Telegram eingerichtet war | Testmeldung-Knöpfe als Formular im Formular | Knöpfe mit `formaction` (`4714d28`) | **im echten Browser klicken**, nicht nur Code lesen |
 | 20.11. | Kuh galt direkt nach der Besamung als trächtig, keine Kontrolle am Tag 21 | Vereinfachte Annahme „Besamung = trächtig“ | Fruchtbarkeits-Ablauf (E16) | Fachlichen Ablauf beim Praktiker erfragen, nicht annehmen |
+| 04.12. | hauspi von unterwegs nicht erreichbar | Tailscale hatte das Gerät nach 180 Tagen abgemeldet (Key Expiry) | `sudo tailscale up`, Key Expiry abschalten, Hinweis in Setup-Skript und Anleitung | Bei Servern die Key Expiry gleich beim Einrichten abschalten |
 | 02.12. | Beim Bearbeiten eines Tiers wurde in leeren Feldern (Ohrmarke, Notiz) der Text **„None“** gespeichert | Formular gab leere Werte als Python-`None` aus, der Browser schickte das als Text zurück | Formular gibt leere Felder leer aus; vorhandene „None“-Einträge werden beim Update gelöscht | Formulare mit **leeren** Feldern speichern und das Ergebnis prüfen, nicht nur mit ausgefüllten |
 | 02.12. | Bullen-Vorschläge erschienen am iPhone nicht als Liste | Browser-`<datalist>` wird auf iOS nur als Leiste über der Tastatur gezeigt, dynamisch nachgeladene Einträge oft gar nicht | eigene Auswahlliste unter dem Feld | Browser-Bordmittel für Bedienung am Handy auf iOS prüfen |
 | 02.12. | Am iPhone ließ sich die LfL-Liste nicht auswählen, die Dateien-App öffnete nicht | Upload-Feld mit Dateiendungs-Filter (`accept=".zip,.xlsx"`), damit kommt iOS schlecht zurecht | Filter entfernt, der Server prüft die Datei, dazu ein Hinweis fürs iPhone | Mobile Dateiauswahl **am echten Gerät** testen, das lässt sich hier nicht nachstellen |

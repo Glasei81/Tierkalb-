@@ -48,10 +48,25 @@ if ! command -v tailscale >/dev/null 2>&1; then
   esac
 fi
 
+NAME="$(hostname)"
 IP="$(hostname -I | awk '{print $1}')"
 echo
 echo "============================================"
 echo "  ✅ Fertig!"
-echo "  Im Browser öffnen:  http://$IP:5000"
-echo "  Updates:            in Telegram /update senden"
+echo "  Im Heimnetz:     http://$NAME.local:5000   (oder http://$IP:5000)"
+if command -v tailscale >/dev/null 2>&1; then
+  TS_IP="$(tailscale ip -4 2>/dev/null | head -1 || true)"
+  [ -n "$TS_IP" ] && echo "  Über Tailscale:  http://$TS_IP:5000"
+fi
+echo "  Updates:         in Telegram /update senden"
 echo "============================================"
+if command -v tailscale >/dev/null 2>&1; then
+  echo
+  echo "⚠️  Tailscale meldet Geräte standardmäßig nach 180 Tagen ab."
+  echo "   Für diesen Server abschalten:"
+  echo "   login.tailscale.com → Machines → $NAME → „…“ → Disable key expiry"
+fi
+echo
+echo "Daten von einem anderen Gerät übernehmen (z. B. vom alten Pi):"
+echo "   bash $TARGET/daten-uebernehmen.sh benutzer@altes-geraet [ordner]"
+echo "Ausführliche Checkliste: $TARGET/EINRICHTUNG-PI.md"
