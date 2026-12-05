@@ -57,7 +57,7 @@
 | 19.11. | Bedarfsklärung | Gespräch mit Vinzenz: keine Tierliste, Stammbaum verfügbar → E14; Testbetrieb mit Erfassung von Hand. LfL-Bullenliste (GZL) an echten Daten geprüft → E15 |
 | 20.11. | Fruchtbarkeits-Ablauf | Fragebogen 2 beantwortet (Fleckvieh). **Termine nach der Besamung**: Tag 21 Stierigkeit → nachbesamen, Tag 28 Trächtigkeitsuntersuchung mit Ergebnis, Kalbung nach 290 Tagen; Terminliste oben im Dashboard, in `/status` und in der Morgenmeldung; `/tk Emma ja/nein`; Fristen je Tierart in den Einstellungen; Impfung läuft unter Tierarzt (E16, E17). **Bedienungsanleitung in der App** (Menü → Anleitung), überarbeitet und nach Aufgaben gegliedert (E18). **Reiter Kühe · Färsen · Kälber · Stiere**, Färse wird bei der ersten Geburt automatisch Kuh (E19) |
 | 02.12. | Bullenliste & Erinnerungen | **LfL-Bullenliste einlesen** (alle 6 Rassen, 20.322 Bullen), Bulle bei der Besamung und Vater am Tier mit Vorschlägen, Bullenseite mit Zuchtwerten und Vaterlinie, Nummer aus Besamungs-Notizen übernommen (E15 Stufe 1). **Eigene Erinnerungen** je Tier, z. B. Zysten-Kontrolle, auch per Telegram (E20). iPhone-Upload-Fix. **Trockenstellen 60 Tage vor der Kalbung** im Ablauf (E21). **Bullen-Auswahlliste** (zuletzt verwendet, eigene Stiere, LfL-Suche) statt Browser-Vorschlägen; Fehler „None“ in Ohrmarke/Notiz behoben |
-| 05.12. | Eigenes Gerät für Vinzenz | Checkliste **EINRICHTUNG-PI.md** (Hardware A/B/C mit ehrlichen Preisen, Einrichtung, Tailscale, Datenumzug, Übergabe), Skript **daten-uebernehmen.sh**, Setup-Skript mit Hinweis auf Key Expiry (E22) |
+| 05.12. | Eigenes Gerät für Vinzenz | Checkliste **EINRICHTUNG-PI.md** (Hardware A/B/C mit ehrlichen Preisen, Einrichtung, Tailscale, Datenumzug, Übergabe), Skript **daten-uebernehmen.sh**, Setup-Skript mit Hinweis auf Key Expiry (E22). **Datensicherung**: nächtlich lokal, per Telegram, Abholen über Tailscale, Wiederherstellen in der App; Docker-Protokolle begrenzt (E23) |
 
 Details zu jedem Schritt: `git log` bzw. die Commit-Liste auf GitHub.
 
@@ -239,6 +239,19 @@ Jede Weichenstellung mit **Warum**, **Verworfenes** und **Rückweg**. Verworfene
 - **Tailscale im Netz des Admins,** **Key Expiry abgeschaltet** (Lehre aus dem Ausfall am 04.12.)
 - **Datenumzug** mit `daten-uebernehmen.sh`. Das Skript hält das alte Gerät an, damit derselbe Telegram-Bot nicht doppelt läuft, sichert die bisherigen Daten und nimmt keine Update-Steuerdateien mit. Getestet mit nachgebildetem SSH/SCP. Ein Test mit zwei echten Geräten steht noch aus.
 - **Rückweg:** Die Daten bleiben auf dem alten Gerät erhalten (nur angehalten bzw. umbenannt).
+
+### E23 — Datensicherung in drei Stufen, Wiederherstellen in der App · *05.12.2026 · gilt*
+- **Ziel:** Die Arbeit vieler Jahre darf weder durch eine defekte Speicherkarte noch durch Diebstahl oder Brand verloren gehen.
+- **Inhalt einer Sicherung:** gzip-komprimierte Kopie der Datenbank, erstellt über die Sicherungs-Funktion von SQLite (stimmig auch im laufenden Betrieb). **Ohne LfL-Bullenliste** (öffentlich, groß, neu einlesbar). Eine Testsicherung war etwa 2 KB groß.
+- **Drei Stufen:**
+  1. **Nächtlich um 2:15 auf dem Gerät** (`data/sicherungen`, die letzten 14). Hilft bei Fehlbedienung, nicht bei Kartenausfall.
+  2. **Per Telegram** als Datei in den Chat des Betriebs, wöchentlich (Standard, sonntags, ohne Ton), täglich oder aus. Für den Versand enthält die Sicherung nur diesen Betrieb.
+  3. **Abholen über Tailscale** durch den Admin (`sicherung-abholen.sh`, per cron). Aufbewahrung: die neuesten 30 täglich, je Monat eine dauerhaft. Warnung, wenn seit 2 Tagen keine neue Sicherung entstanden ist. Auch auf dem Mac lauffähig.
+- **Wiederherstellen:** Einstellungen → Datensicherung → Datei prüfen (Vorschau: Betrieb, Tiere, Einträge, Datum) → bestätigen. Der vorige Stand wird automatisch gesichert, die Bullenliste bleibt erhalten, Sicherungen älterer Versionen werden nachgerüstet.
+- **Getestet:** falsche, abgeschnittene und fremde Dateien werden abgelehnt, Sicherung einer älteren Version eingespielt, Nachtlauf mit Aufbewahrung und Telegram-Rhythmus, Abholen mit nachgebildetem SSH (mehrfach, leer, veraltet).
+- **Beachten:** Die Sicherung enthält auch die Einstellungen, also Telegram-Token und E-Mail-Zugang. Wer die Datei hat, hat diese Zugänge. Die Dateien deshalb nicht weitergeben.
+- **Docker-Protokolle** auf 3 × 5 MB begrenzt, das schont die Speicherkarte.
+- **Rückweg:** Telegram-Versand auf „aus“, cron-Zeile entfernen. Die Sicherungen selbst schaden nicht.
 ---
 
 ## 4. Fehler & Lehren
@@ -252,6 +265,7 @@ Jede Weichenstellung mit **Warum**, **Verworfenes** und **Rückweg**. Verworfene
 | 18.11. | `.env` (Passwort) und `data` landeten im Docker-Image | keine `.dockerignore` | `.dockerignore` (`86b044f`) | — |
 | 18.11. | „Speichern" wirkungslos, sobald Telegram eingerichtet war | Testmeldung-Knöpfe als Formular im Formular | Knöpfe mit `formaction` (`4714d28`) | **im echten Browser klicken**, nicht nur Code lesen |
 | 20.11. | Kuh galt direkt nach der Besamung als trächtig, keine Kontrolle am Tag 21 | Vereinfachte Annahme „Besamung = trächtig“ | Fruchtbarkeits-Ablauf (E16) | Fachlichen Ablauf beim Praktiker erfragen, nicht annehmen |
+| 05.12. | Abgeschnittene Sicherungsdatei führte zum Absturz statt zu einer Meldung | gzip meldet „Datei zu kurz“ als EOFError, abgefangen war nur OSError | alle gzip-Fehler abfangen, verständliche Meldung | Fehlerfälle mit kaputten Dateien gezielt testen |
 | 04.12. | hauspi von unterwegs nicht erreichbar | Tailscale hatte das Gerät nach 180 Tagen abgemeldet (Key Expiry) | `sudo tailscale up`, Key Expiry abschalten, Hinweis in Setup-Skript und Anleitung | Bei Servern die Key Expiry gleich beim Einrichten abschalten |
 | 02.12. | Beim Bearbeiten eines Tiers wurde in leeren Feldern (Ohrmarke, Notiz) der Text **„None“** gespeichert | Formular gab leere Werte als Python-`None` aus, der Browser schickte das als Text zurück | Formular gibt leere Felder leer aus; vorhandene „None“-Einträge werden beim Update gelöscht | Formulare mit **leeren** Feldern speichern und das Ergebnis prüfen, nicht nur mit ausgefüllten |
 | 02.12. | Bullen-Vorschläge erschienen am iPhone nicht als Liste | Browser-`<datalist>` wird auf iOS nur als Leiste über der Tastatur gezeigt, dynamisch nachgeladene Einträge oft gar nicht | eigene Auswahlliste unter dem Feld | Browser-Bordmittel für Bedienung am Handy auf iOS prüfen |

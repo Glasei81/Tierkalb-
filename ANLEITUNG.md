@@ -212,6 +212,7 @@ Mit Telegram trägst du direkt vom Handy ein, ohne die App zu öffnen. Jeden Mor
 |--------|---------------|
 | `/status` | Alle Termine und eine Übersicht der Herde |
 | `/tiere` | Liste aller Tiere, nach Kühen, Färsen, Kälbern und Stieren |
+| `/sicherung` | Datensicherung jetzt als Datei schicken |
 | `/hilfe` | Alle Befehle |
 
 ### Eintragen
@@ -267,6 +268,15 @@ Ganz unten → **„Liste einlesen / ansehen“**. Die **Gesamtzuchtwertliste (G
 - Die LfL veröffentlicht mehrmals im Jahr neue Werte: einfach die neue Liste hochladen. Deine Einträge bleiben erhalten.
 
 > 💡 **Bullennummer mit angeben**, wenn du sie hast. In der Liste gibt es zum Beispiel mehrere Bullen namens „Hansi“. Mit Nummer ist die Zuordnung eindeutig.
+
+**Datensicherung**
+
+HerdenPilot sichert **jede Nacht automatisch** (um 2:15 Uhr), die letzten 14 Stände bleiben auf dem Gerät. Zusätzlich:
+- **Per Telegram:** Die Sicherung kommt als Datei in deinen Chat, **wöchentlich** (sonntags, ohne Ton), **täglich** oder **aus**. Diese Dateien **aufheben**, sie sind deine Sicherung außer Haus.
+- **Sicherung jetzt herunterladen** oder **jetzt per Telegram schicken**: per Knopf, oder in Telegram `/sicherung`
+- Holt ein zweites Gerät die Sicherungen jede Nacht ab (z. B. der Rechner deines Betreuers), gibt es eine weitere Kopie an einem anderen Ort.
+
+Gesichert wird alles, was du eingetragen hast, auch die Einstellungen. Nur die LfL-Bullenliste nicht, die lässt sich jederzeit neu einlesen.
 
 **Zugriffsschutz**
 
@@ -339,9 +349,13 @@ Token und Chat-ID unter Einstellungen prüfen. Beim eigenen Bot einmal „Start�
 
 Tier antippen → „Bearbeiten“ → **Kategorie** ändern. Beim Update wurden alle schon eingetragenen weiblichen Rinder als Kuh eingeordnet. Deine Färsen stellst du deshalb einmal um.
 
+**Ich habe Daten verloren oder aus Versehen gelöscht. Wie hole ich sie zurück?**
+
+Einstellungen → **Datensicherung** → „Sicherung einspielen“ → die Sicherungsdatei auswählen, z. B. aus dem Telegram-Chat in „Dateien“ speichern. Die App zeigt erst, was drin ist. Eingespielt wird erst nach deiner Bestätigung. Der aktuelle Stand wird vorher automatisch gesichert.
+
 **Ich möchte eine Datensicherung.**
 
-Menü → Export → **CSV** und die Datei speichern.
+Einstellungen → **Datensicherung** → „Sicherung jetzt herunterladen“, oder in Telegram `/sicherung`. Für Excel zusätzlich: Menü → Export → **CSV**.
 
 ---
 

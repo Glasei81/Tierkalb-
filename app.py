@@ -20,6 +20,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from tierarten import TIERARTEN, I18N, KOSTEN_TYPEN, EREIGNIS_TYPEN, EREIGNIS_LABEL, KATEGORIEN, KATEGORIE_NAME
 import fruchtbarkeit as fb
 import gzl
+import backup
 
 
 def _resource_path(rel):
@@ -721,6 +722,80 @@ def update_starten():
     return redirect(url_for("update_pruefen"))
 
 
+@app.route("/sicherung/herunterladen")
+@require_farm
+def sicherung_herunterladen():
+    daten, name = backup.erstellen()
+    return send_file(BytesIO(daten), mimetype="application/gzip", as_attachment=True, download_name=name)
+
+
+@app.route("/sicherung/telegram", methods=["POST"])
+@require_farm
+def sicherung_telegram():
+    fid = get_farm_id()
+    token, chat = db.get_config(fid, "telegram_token", ""), db.get_config(fid, "telegram_chat_id", "")
+    if not (token and chat):
+        flash("Telegram ist noch nicht eingerichtet (Einstellungen → Benachrichtigungen).", "error")
+    elif backup.per_telegram(fid, token, chat, still=False):
+        flash("✅ Sicherung per Telegram geschickt.", "success")
+    else:
+        flash("❌ Versand fehlgeschlagen. Telegram-Einstellungen prüfen.", "error")
+    return redirect(url_for("einstellungen") + "#sicherung")
+
+
+@app.route("/sicherung/einstellung", methods=["POST"])
+@require_farm
+def sicherung_einstellung():
+    modus = request.form.get("sicherung_telegram", "woechentlich")
+    if modus in ("aus", "taeglich", "woechentlich"):
+        db.set_config(get_farm_id(), "sicherung_telegram", modus)
+        flash("Einstellung zur Datensicherung gespeichert.", "success")
+    return redirect(url_for("einstellungen") + "#sicherung")
+
+
+_WARTEND = "einspielen_wartend.db.gz"
+
+
+@app.route("/sicherung/pruefen", methods=["POST"])
+@require_farm
+def sicherung_pruefen():
+    f = request.files.get("datei")
+    if not f or not f.filename:
+        flash("Bitte eine Sicherungsdatei auswählen.", "error")
+        return redirect(url_for("einstellungen") + "#sicherung")
+    blob = f.read()
+    try:
+        info = backup.pruefen(blob)
+    except ValueError as e:
+        flash(f"❌ {e}", "error")
+        return redirect(url_for("einstellungen") + "#sicherung")
+    with open(os.path.join(backup.ordner(), _WARTEND), "wb") as out:
+        out.write(blob)
+    return render_template("sicherung_pruefen.html", info=info, dateiname=f.filename, t=t)
+
+
+@app.route("/sicherung/einspielen", methods=["POST"])
+@require_farm
+def sicherung_einspielen():
+    pfad = os.path.join(backup.ordner(), _WARTEND)
+    if not os.path.exists(pfad):
+        flash("Keine geprüfte Sicherung vorhanden. Bitte die Datei erneut auswählen.", "error")
+        return redirect(url_for("einstellungen") + "#sicherung")
+    with open(pfad, "rb") as f:
+        blob = f.read()
+    try:
+        info = backup.einspielen(blob)
+    except ValueError as e:
+        flash(f"❌ {e}", "error")
+        return redirect(url_for("einstellungen") + "#sicherung")
+    finally:
+        if os.path.exists(pfad):
+            os.remove(pfad)
+    flash(f"✅ Sicherung eingespielt: {info['tiere']} Tiere, {info['ereignisse']} Einträge. "
+          f"Der vorherige Stand liegt als {info['vorher_gesichert']} in data/sicherungen.", "success")
+    return redirect(url_for("dashboard"))
+
+
 @app.route("/einstellungen", methods=["GET", "POST"])
 @require_farm
 def einstellungen():
@@ -779,6 +854,8 @@ def einstellungen():
         tierarten=db.get_tierarten(fid),
         login_env_forced=bool(LOGIN_PASSWORD),
         login_pw_set=bool(db.get_config(fid, "login_password_hash", "")),
+        sicherung_letzte=backup.letzte_lokale(),
+        sicherung_telegram=db.get_config(fid, "sicherung_telegram", "woechentlich"),
         t=t)
 
 

@@ -15,6 +15,12 @@ services:
       - LOGIN_PASSWORD=${LOGIN_PASSWORD:-}
       - AUTO_UPDATE=${AUTO_UPDATE:-}
     restart: unless-stopped
+    # Protokolle begrenzen: schont die Speicherkarte und läuft nicht voll
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/"]
       interval: 30s

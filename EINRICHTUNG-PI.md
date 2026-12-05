@@ -11,7 +11,7 @@ Grobe Richtwerte, die Preise schwanken. Speicher ist 2025/26 teurer geworden, de
 
 | Variante | Was | ca. Preis | Bewertung |
 |---|---|---|---|
-| **A — Pi-Set + gute SD-Karte** | Raspberry-Pi-Set (Pi 4 oder 5 mit 4 GB, Gehäuse, Netzteil, SD-Karte). Die beiliegende SD-Karte gegen eine **Dauerbetrieb-Karte** tauschen (SanDisk High/Max Endurance, Samsung Pro Endurance) | 150–170 € | Gut, wenn **Datensicherungen** laufen (siehe 8.) |
+| **A — Pi-Set + gute SD-Karte** | Raspberry-Pi-Set (Pi 4 oder 5 mit 4 GB, Gehäuse, Netzteil, SD-Karte). Die beiliegende SD-Karte gegen eine **Dauerbetrieb-Karte** tauschen (SanDisk High/Max Endurance, Samsung Pro Endurance) | 150–170 € | Gut, wenn **Datensicherungen** laufen (siehe 6.) |
 | **B — Pi mit SSD** | Pi 5 (4 GB), offizielles Netzteil, Gehäuse mit Platz für eine NVMe-SSD bzw. Pi 4 mit USB-SSD | 190–240 € | Am robustesten mit Pi |
 | **C — gebrauchter Mini-PC** | Generalüberholter Büro-Mini-PC (z. B. Lenovo ThinkCentre Tiny, Fujitsu Esprimo Mini, Dell OptiPlex Micro). **SSD, Netzteil und Gehäuse sind dabei** | 80–150 € | Oft das **beste Preis-Leistungs-Verhältnis**. Etwas mehr Strom (ca. 6–15 W statt 4–6 W) |
 
@@ -83,18 +83,41 @@ Ohne Übernahme startet der Landwirt mit „Betrieb einrichten“ und legt seine
 
 ---
 
-## 6. Testen, bevor das Gerät rausgeht
+## 6. Datensicherung einrichten
+
+Das Gerät sichert jede Nacht selbst (in `data/sicherungen`) und schickt wöchentlich eine Sicherung in den Telegram-Chat des Landwirts. Für eine **zweite Kopie bei dir** holt dein hauspi (oder dein Mac) die Sicherungen jede Nacht über Tailscale ab:
+
+- [ ] Auf **deinem** Gerät einmalig den Zugang ohne Passwort einrichten:
+    ```bash
+    ssh-copy-id benutzer@herdenpilot
+    ```
+- [ ] Probelauf:
+    ```bash
+    bash ~/Tierkalb-/sicherung-abholen.sh benutzer@herdenpilot
+    ```
+    Die Sicherungen landen in `~/herdenpilot-sicherungen/herdenpilot/`: die neuesten 30 in `taeglich/`, je Monat eine dauerhaft in `monatlich/`.
+- [ ] Jede Nacht automatisch: `crontab -e` und diese Zeile anfügen:
+    ```
+    30 3 * * * bash $HOME/Tierkalb-/sicherung-abholen.sh benutzer@herdenpilot >> $HOME/herdenpilot-sicherungen/abholen.log 2>&1
+    ```
+    Entsteht auf dem Gerät 2 Tage lang keine neue Sicherung, steht im `abholen.log` eine Warnung.
+- [ ] **Wiederherstellen** geht in der App: Einstellungen → Datensicherung → Sicherung einspielen.
+
+---
+
+## 7. Testen, bevor das Gerät rausgeht
 
 - [ ] Im Browser: `http://herdenpilot.local:5000`. Dashboard und Termine stimmen.
 - [ ] **Einstellungen → Telegram → Testmeldung senden**
 - [ ] Im Telegram: `/status`. Antwort kommt.
 - [ ] **Einstellungen → Auf Updates prüfen.** Zeigt einen Stand (kein Verbindungsfehler).
 - [ ] **LfL-Bullenliste** einlesen (Einstellungen → LfL-Bullenliste)
+- [ ] **Datensicherung:** Einstellungen → Datensicherung → „Jetzt per Telegram schicken“. Die Datei kommt im Chat an.
 - [ ] Gerät einmal **vom Strom nehmen und wieder einschalten**. Nach 1–2 Minuten ist HerdenPilot wieder da.
 
 ---
 
-## 7. Übergabe an den Landwirt
+## 8. Übergabe an den Landwirt
 
 **Er muss nur:**
 1. Das Gerät mit dem **LAN-Kabel** an seinen Router stecken
@@ -110,10 +133,10 @@ Ohne Übernahme startet der Landwirt mit „Betrieb einrichten“ und legt seine
 
 ---
 
-## 8. Laufender Betrieb
+## 9. Laufender Betrieb
 
 - **Updates** holt sich das Gerät auf Knopfdruck oder per `/update`. Du kannst sie auch per SSH über Tailscale anstoßen.
-- **Datensicherung:** In der App regelmäßig **Export → CSV**. Für Variante A (SD-Karte) besonders wichtig.
+- **Datensicherung** läuft automatisch: jede Nacht auf dem Gerät, wöchentlich per Telegram, nachts zu dir (Schritt 6). Ab und zu ins `abholen.log` schauen.
 - **Fernwartung:** `ssh benutzer@herdenpilot` über Tailscale
 
 ### Wenn das Gerät nicht erreichbar ist

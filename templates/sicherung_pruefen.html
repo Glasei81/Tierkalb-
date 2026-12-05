@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Sicherung einspielen — HerdenPilot{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <h4 class="fw-bold mb-4">🗄 Sicherung einspielen</h4>
+    <div class="card mb-4">
+      <div class="card-header green"><strong>Inhalt der Sicherung</strong></div>
+      <div class="card-body">
+        <table class="table table-sm mb-0">
+          <tr><th>Datei</th><td class="text-break">{{ dateiname }}</td></tr>
+          <tr><th>Erstellt</th><td>{{ info.erstellt.replace('T', ' ') if info.erstellt else 'unbekannt' }}</td></tr>
+          <tr><th>Betrieb</th><td>{{ info.betriebe | join(', ') }}</td></tr>
+          <tr><th>Aktive Tiere</th><td>{{ info.tiere }}</td></tr>
+          <tr><th>Einträge</th><td>{{ info.ereignisse }}</td></tr>
+          <tr><th>Letzter Eintrag</th><td>{{ info.letzter_eintrag or '–' }}</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="alert alert-warning">
+      <strong>Achtung:</strong> Die aktuellen Daten werden durch diese Sicherung <strong>ersetzt</strong>.
+      Was seit der Sicherung eingetragen wurde, fehlt danach.
+      Der jetzige Stand wird vorher automatisch gesichert und lässt sich so wieder zurückholen.
+      Die LfL-Bullenliste bleibt erhalten.
+    </div>
+    <div class="d-flex gap-2">
+      <form method="POST" action="/sicherung/einspielen" onsubmit="return confirm('Daten jetzt durch die Sicherung ersetzen?')">
+        <button class="btn btn-danger"><i class="bi bi-arrow-counterclockwise"></i> Jetzt einspielen</button>
+      </form>
+      <a href="/einstellungen#sicherung" class="btn btn-outline-secondary">Abbrechen</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

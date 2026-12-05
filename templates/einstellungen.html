@@ -259,6 +259,44 @@
       </div>
     </form>
 
+    <div class="card mt-4" id="sicherung">
+      <div class="card-header green"><strong>🗄 Datensicherung</strong></div>
+      <div class="card-body">
+        <p class="small text-muted mb-2">
+          Jede Nacht legt HerdenPilot eine Sicherung ab (die letzten 14 bleiben auf dem Gerät).
+          {% if sicherung_letzte %}Letzte: <strong>{{ sicherung_letzte.zeit.strftime('%d.%m.%Y %H:%M') }}</strong>
+          ({{ sicherung_letzte.groesse_kb }} KB, {{ sicherung_letzte.anzahl }} vorhanden).
+          {% else %}Noch keine nächtliche Sicherung vorhanden. Die erste entsteht heute Nacht.{% endif %}
+        </p>
+
+        <form method="POST" action="/sicherung/einstellung" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <label class="small fw-semibold" for="sichTel">Zusätzlich per Telegram schicken:</label>
+          <select name="sicherung_telegram" id="sichTel" class="form-select form-select-sm" style="max-width:220px" onchange="this.form.submit()">
+            <option value="woechentlich" {{ 'selected' if sicherung_telegram == 'woechentlich' }}>wöchentlich (sonntags)</option>
+            <option value="taeglich" {{ 'selected' if sicherung_telegram == 'taeglich' }}>täglich</option>
+            <option value="aus" {{ 'selected' if sicherung_telegram == 'aus' }}>aus</option>
+          </select>
+          <noscript><button class="btn btn-sm btn-outline-secondary">Speichern</button></noscript>
+        </form>
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <a href="/sicherung/herunterladen" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i> Sicherung jetzt herunterladen</a>
+          <form method="POST" action="/sicherung/telegram">
+            <button class="btn btn-sm btn-outline-primary"><i class="bi bi-telegram"></i> Jetzt per Telegram schicken</button>
+          </form>
+        </div>
+
+        <details>
+          <summary class="small fw-semibold" style="cursor:pointer">Sicherung einspielen (Daten wiederherstellen)</summary>
+          <form method="POST" action="/sicherung/pruefen" enctype="multipart/form-data" class="mt-2">
+            <input type="file" name="datei" class="form-control form-control-sm mb-2" required>
+            <button class="btn btn-sm btn-warning"><i class="bi bi-search"></i> Datei prüfen</button>
+            <div class="form-text small">Erst wird die Datei geprüft und ihr Inhalt angezeigt. Eingespielt wird erst nach deiner Bestätigung.</div>
+          </form>
+        </details>
+      </div>
+    </div>
+
     <div class="card mt-4">
       <div class="card-header"><strong>🐂 LfL-Bullenliste</strong></div>
       <div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-2">

@@ -91,6 +91,7 @@ def set_bot_commands(token: str) -> bool:
         {"command": "tk",         "description": "Trächtigkeitsuntersuchung: /tk Emma ja|nein"},
         {"command": "erinnern",   "description": "Erinnerung: /erinnern Emma 10 Zyste kontrollieren"},
         {"command": "erledigt",   "description": "Erinnerung abhaken: /erledigt Emma"},
+        {"command": "sicherung",  "description": "Datensicherung jetzt als Datei schicken"},
         {"command": "tierarzt",   "description": "Tierarzt/Impfung-Kosten: /tierarzt Emma 150"},
         {"command": "kosten",     "description": "Sonstige Kosten: /kosten Emma 80"},
         {"command": "hilfe",      "description": "Alle Befehle anzeigen"},
@@ -218,7 +219,7 @@ def build_tiere_message(tiere: list, farm_name: str) -> str:
 def build_hilfe_message(farm_name: str) -> str:
     return (
         f"<b>🐄 HerdenPilot — {farm_name}</b>\n\n"
-        "<b>Abfragen:</b>\n/status — Termine: Stierigkeit, Untersuchung, Kalbung\n/tiere  — Alle Tiere auflisten\n/version — Auf neue Version prüfen\n/update  — HerdenPilot aktualisieren\n\n"
+        "<b>Abfragen:</b>\n/status — Termine: Stierigkeit, Untersuchung, Kalbung\n/tiere  — Alle Tiere auflisten\n/sicherung — Datensicherung als Datei schicken\n/version — Auf neue Version prüfen\n/update  — HerdenPilot aktualisieren\n\n"
         "<b>Neues Tier anlegen:</b>\n/neues_tier Emma Kuh      — Kuh anlegen\n/neues_tier Resi Färse    — Färse anlegen\n/neues_tier Bambi Kalb    — Kalb anlegen\n/neues_tier Max Stier     — Stier anlegen\n/neues_tier Wolke Schaf   — Schaf anlegen\n\n"
         "<b>Eingabe (aus dem Stall):</b>\n"
         "/besamung Emma            — Besamung heute\n/besamung Emma Milchlux   — Besamung mit Bulle\n"
@@ -584,6 +585,14 @@ def cmd_erledigt(args: list, farm_id: str) -> str:
             + (f"\nNoch {rest} offene Erinnerung(en) bei {_html.escape(tier['name'])}." if rest else ""))
 
 
+def cmd_sicherung(farm_id: str) -> str:
+    import database as db, backup
+    token, chat = db.get_config(farm_id, "telegram_token", ""), db.get_config(farm_id, "telegram_chat_id", "")
+    if backup.per_telegram(farm_id, token, chat, still=False):
+        return "🗄 Sicherung kommt als Datei. Bitte aufbewahren."
+    return "❌ Sicherung konnte nicht geschickt werden."
+
+
 def handle_command(text: str, farm_id: str, farm_name: str):
     import database as db
     parts = text.strip().split()
@@ -603,6 +612,7 @@ def handle_command(text: str, farm_id: str, farm_name: str):
     elif cmd == "/tk":         return cmd_tk(args, farm_id)
     elif cmd == "/erinnern":   return cmd_erinnern(args, farm_id)
     elif cmd == "/erledigt":   return cmd_erledigt(args, farm_id)
+    elif cmd == "/sicherung":  return cmd_sicherung(farm_id)
     elif cmd == "/tierarzt":   return cmd_kosten(args, "Tierarzt", farm_id)
     elif cmd == "/kosten":     return cmd_kosten(args, "Sonstiges", farm_id)
     return None
@@ -705,6 +715,8 @@ def start_scheduler(app):
         scheduler = BackgroundScheduler(timezone="Europe/Berlin")
         scheduler.add_job(send_daily_update, "cron", minute="*", args=[app], id="daily_update", replace_existing=True)
         scheduler.add_job(check_update_result, "interval", seconds=30, args=[app], id="update_result", replace_existing=True)
+        import backup
+        scheduler.add_job(backup.nachtlauf, "cron", hour=2, minute=15, args=[app], id="sicherung", replace_existing=True)
         scheduler.start()
         print("[Telegram] Scheduler gestartet (Meldezeit je Betrieb einstellbar, Europe/Berlin)")
         t = threading.Thread(target=polling_worker, args=(app,), daemon=True)
